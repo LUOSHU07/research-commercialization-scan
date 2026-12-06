@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "科研成果转化扫描证据台账记录",
+  "description": "evidence.jsonl 单条记录的结构约束。必填字段：claim_id、claim_type、statement、source_url、source_type；claim_type 为 comparison 时另须 comparison_level。",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["claim_id", "claim_type", "statement", "source_url", "source_type"],
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^claim-[A-Za-z0-9_-]+$",
+      "description": "台账内唯一标识，须匹配 ^claim-[A-Za-z0-9_-]+$；报告按此原样引用"
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": ["product_status", "performance", "comparison", "patent", "funding", "inference"]
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_id": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_type": {
+      "type": "string",
+      "enum": ["paper", "regulator", "patent", "company", "investor", "news", "aggregator"]
+    },
+    "source_date": {
+      "type": ["string", "null"]
+    },
+    "retrieved_at": {
+      "type": ["string", "null"]
+    },
+    "locator": {
+      "type": ["string", "null"]
+    },
+    "directness": {
+      "type": "string",
+      "enum": ["direct", "indirect"]
+    },
+    "independent": {
+      "type": "boolean"
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "moderate", "low"]
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": ["verified", "partial", "conflicted", "unverified"]
+    },
+    "comparison_level": {
+      "type": "string",
+      "enum": ["C0", "C1", "C2", "C3"]
+    },
+    "notes": {
+      "type": ["string", "null"]
+    }
+  },
+  "if": {
+    "properties": {
+      "claim_type": {
+        "const": "comparison"
+      }
+    },
+    "required": ["claim_type"]
+  },
+  "then": {
+    "required": ["comparison_level"]
+  }
+}

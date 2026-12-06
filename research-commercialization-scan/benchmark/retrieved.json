@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "paper_id": "perovskite-tandem",
+      "retrieved": ["Oxford PV", "LONGi", "Hanwha Qcells", "Trinasolar"]
+    },
+    {
+      "paper_id": "crispr-base-editing",
+      "retrieved": ["Beam Therapeutics", "Intellia Therapeutics", "CRISPR Therapeutics"]
+    },
+    {
+      "paper_id": "sulfide-solid-state",
+      "retrieved": ["QuantumScape", "Solid Power", "Toyota", "ProLogium", "Samsung SDI", "CATL", "BYD"]
+    }
+  ]
+}

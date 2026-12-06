@@ -1,0 +1,22 @@
+{
+  "papers": [
+    {
+      "id": "perovskite-tandem",
+      "title": "Three-Terminal Monolithic Perovskite/Silicon Tandem Solar Cell Exceeding 29% PCE (Dai et al., 2023)",
+      "doi": "10.1021/acsenergylett.3c01347",
+      "expected": ["Oxford PV", "LONGi", "Hanwha Qcells", "Trinasolar"]
+    },
+    {
+      "id": "crispr-base-editing",
+      "title": "Enhancement of Gene Editing and Base Editing with Therapeutic RNPs via Silica Nanoconstruct (Kim et al., 2022)",
+      "doi": "10.1002/adhm.202201825",
+      "expected": ["Beam Therapeutics", "Verve Therapeutics", "Intellia Therapeutics", "Editas Medicine", "CRISPR Therapeutics"]
+    },
+    {
+      "id": "sulfide-solid-state",
+      "title": "Sulfide Solid Electrolytes for Lithium Battery Applications (Lau et al., 2018)",
+      "doi": "10.1002/aenm.201800933",
+      "expected": ["QuantumScape", "Solid Power", "Toyota", "ProLogium"]
+    }
+  ]
+}

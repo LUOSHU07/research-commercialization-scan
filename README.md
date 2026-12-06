@@ -1,0 +1,42 @@
+# research-commercialization-scan
+
+将一篇论文（PDF、DOI 或全文）转化为**可追溯的科研成果转化扫描报告**：检索相关专利、在售/在研产品与替代方案，核验性能可比性，梳理价值机制、潜在资助或投资来源和下一步验证方向。
+
+## 核心机制
+
+| 机制 | 说明 |
+|---|---|
+| 论文技术指纹 | 提取技术问题、关键指标、实验条件、验证环境，数值可回溯到页码/图表 |
+| 多通道候选检索 | 原理/功能/应用/替代品/作者-发明人多查询，非仅标题 |
+| 关系分类 | 直接竞品 / 间接替代 / 在研 / 使能 / 相邻 / 排除 |
+| 性能可比性 C0–C3 | C0 不可比、C1 弱比较、C2 可比自报、C3 独立验证；跨条件默认不可比 |
+| 证据台账 + 检索日志 | 每条结论带 source_url、来源类型、独立性、置信度、核验状态 |
+| 资金三层匹配 | 论文自身资助方(OpenAlex) → 公共/概念验证 → 产业/股权 |
+| 成熟度与价值机制 | TRL 区间 + 性能/成本/流程/合规/可及性/新市场，无数据不估值 |
+
+## 硬性边界
+
+不写"市面没有该产品"（只写"未检出"）、不估值、不预测投资、不产出专利法律意见、不根据搜索条数推算市场规模、不设置统一"商业价值分"。
+
+## 目录结构
+
+```
+.
+├── README.md
+├── COMPARISON.md              # 与现有技能/产品的对比报告
+└── research-commercialization-scan/
+    ├── SKILL.md
+    ├── references/            # 证据规则、数据源、领域适配器、评测、资金源
+    ├── assets/                # 报告模板、证据台账 schema
+    ├── scripts/               # validate_ledger.py + 回归测试 + eval_retrieval.py
+    └── benchmark/             # pilot 种子集与检索结果
+```
+
+## 安装
+
+将 `research-commercialization-scan/` 目录复制到 Agent 技能扫描目录（如 SciMaster/Codex 的 skills 目录）。新会话中即可触发，例如："用 research-commercialization-scan 分析这篇论文的成果转化和竞品情况"。
+
+## 验证
+
+- `scripts/validate_ledger.py`：证据台账校验，仅标准库；18 个回归测试。
+- `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3）。
