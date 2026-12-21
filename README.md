@@ -8,6 +8,8 @@
 |---|---|
 | 论文技术指纹 | 提取技术问题、关键指标、实验条件、验证环境，数值可回溯到页码/图表 |
 | 多通道候选检索 | 原理/功能/应用/替代品/作者-发明人多查询，非仅标题 |
+| 检索预算 | 五通道各 4–6 次查询，全轮总计 ≤35 次；读完论文即建增量文件，边查边写 |
+| 材料/化学宽词 | 主骨架宽词表（材料类别/功能/工艺/指标）见 `references/domain-adapters.md` |
 | 关系分类 | 直接竞品 / 间接替代 / 在研 / 使能 / 相邻 / 排除 |
 | 性能可比性 C0–C3 | C0 不可比、C1 弱比较、C2 可比自报、C3 独立验证；跨条件默认不可比 |
 | 证据台账 + 检索日志 | 每条结论带 source_url、来源类型、独立性、置信度、核验状态 |
@@ -24,17 +26,16 @@
 .
 ├── README.md
 ├── COMPARISON.md              # 与现有技能/产品的对比报告
-└── research-commercialization-scan/
-    ├── SKILL.md
-    ├── references/            # 证据规则、数据源、领域适配器、评测、资金源
-    ├── assets/                # 报告模板、证据台账 schema
-    ├── scripts/               # validate_ledger.py + 回归测试 + eval_retrieval.py
-    └── benchmark/             # pilot 种子集与检索结果
+├── SKILL.md                   # 主指令（A→H 阶段、检索预算、硬性规则）
+├── references/                # 证据规则、数据源、领域适配器、评测、资金源
+├── assets/                    # 报告模板、证据台账 schema
+├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py
+└── benchmark/                 # pilot 种子集与检索结果
 ```
 
 ## 安装
 
-将 `research-commercialization-scan/` 目录复制到 Agent 技能扫描目录（如 SciMaster/Codex 的 skills 目录）。新会话中即可触发，例如："用 research-commercialization-scan 分析这篇论文的成果转化和竞品情况"。
+仓库根目录即技能包：把本仓库克隆或复制到 Agent 技能扫描目录下的 `research-commercialization-scan/` 子目录（如 SciMaster/Codex 的 skills 目录）。新会话中即可触发，例如："用 research-commercialization-scan 分析这篇论文的成果转化和竞品情况"。
 
 ## 验证
 
