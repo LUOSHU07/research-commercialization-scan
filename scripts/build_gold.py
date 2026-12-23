@@ -4,6 +4,7 @@
     - Crossref   works/{doi} -> funder[]        => funding 金标准（论文自报资助）
     - DataCite  dois/{doi}（arXiv/Zenodo 等）    => funding 兜底（Crossref 失败/空时）
     - openFDA    510(k) 按 device_name 检索     => product 金标准（美国在售医疗器械）
+    - NMPA UDI  本地索引（scripts/udi_index.py）=> product 金标准（中国在售器械，官方公开免密钥）
     - OpenAlex   works/doi:{doi}                => paper/competitor 金标准（引用/相关工作）
 
 独立性边界（诚实声明）:
@@ -25,6 +26,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
 import time
 import urllib.parse
@@ -104,32 +106,68 @@ def _openfda_products(term: str, limit: int, timeout: int, product_code: str = "
     return out
 
 
+def _udi_products(term: str, db_path: str, limit: int) -> list[dict]:
+    """NMPA UDI 本地索引（scripts/udi_index.py 生成）→ 中国在售器械金标准。
+
+    按注册证号去重（同一证号多规格只算一个在售产品），避免颗粒度虚高。
+    """
+    con = sqlite3.connect(db_path)
+    con.row_factory = sqlite3.Row
+    like = f"%{term}%"
+    rows = con.execute(
+        "SELECT * FROM devices WHERE name LIKE ? OR trade LIKE ? OR descr LIKE ? "
+        "ORDER BY pubdate DESC, udi LIMIT ?",
+        (like, like, like, limit * 5)).fetchall()
+    con.close()
+    out, seen = [], set()
+    for r in rows:
+        name = r["name"] or ""
+        reg = r["registrant"] or ""
+        dedup = r["cert"] or (name, reg)
+        if dedup in seen:
+            continue
+        seen.add(dedup)
+        out.append({
+            "type": "product",
+            "key": name or reg,
+            "labels": [x for x in (name, r["trade"], reg) if x],
+            "notes": f"NMPA UDI {r['cert'] or ''}，发布 {r['pubdate'] or ''}",
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _openalex_title(doi: str, timeout: int) -> str:
     url = f"https://api.openalex.org/works/doi:{urllib.parse.quote(doi, safe='')}"
     w = _get(url, timeout)
     return w.get("title") or ""
 
 
-def _parse_args(argv: list[str]) -> tuple[Path, Path]:
+def _parse_args(argv: list[str]) -> tuple[Path, Path, str]:
     papers = out = None
+    udi = ""
     i = 1
     while i < len(argv):
         if argv[i] == "--papers" and i + 1 < len(argv):
             papers = Path(argv[i + 1]); i += 2
         elif argv[i] == "--out" and i + 1 < len(argv):
             out = Path(argv[i + 1]); i += 2
+        elif argv[i] == "--udi" and i + 1 < len(argv):
+            udi = argv[i + 1]; i += 2
         else:
             raise ValueError(f"未知或缺少参数：{argv[i]}")
     if papers is None or out is None:
         raise ValueError("需要 --papers 与 --out")
-    return papers, out
+    return papers, out, udi
 
 
 def main(argv: list[str]) -> int:
     try:
-        papers_path, out_path = _parse_args(argv)
+        papers_path, out_path, udi_db = _parse_args(argv)
     except ValueError as exc:
-        print("用法：python build_gold.py --papers in.json --out gold.json", file=sys.stderr)
+        print("用法：python build_gold.py --papers in.json --out gold.json [--udi udi.sqlite]",
+              file=sys.stderr)
         print(f"{exc}", file=sys.stderr)
         return 2
 
@@ -179,6 +217,13 @@ def main(argv: list[str]) -> int:
                 print(f"   product（openFDA 510(k)，term={term}，limit={limit}，product_code={pcode or '不限'}）：已加入")
             except SystemExit as exc:
                 print(f"   [跳过 openFDA] {exc}")
+        udi_term = p.get("udi_term")
+        if udi_term and udi_db:
+            try:
+                gold += _udi_products(udi_term, udi_db, int(p.get("udi_limit", 15)))
+                print(f"   product（NMPA UDI，term={udi_term}，limit={p.get('udi_limit', 15)}）：已加入")
+            except (OSError, sqlite3.Error, KeyError) as exc:
+                print(f"   [跳过 UDI] {exc}")
         gold_papers.append({"id": pid, "title": p.get("title", ""), "doi": doi,
                             "gold": gold, "source": "build_gold.py（结构化库自动生成）"})
 
