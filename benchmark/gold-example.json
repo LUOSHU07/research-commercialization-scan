@@ -15,8 +15,8 @@
         {"type": "competitor", "key": "10.3390/polym14091816", "labels": ["SA@MC", "Xie 2022", "minocycline alginate injectable hydrogel"], "relationship": "direct_competitor", "must_find": true},
         {"type": "competitor", "key": "10.1021/acsami.5c08728", "labels": ["PPTC", "bilayer hydrogel", "curcumin alginate microspheres"], "relationship": "direct_competitor", "must_find": false},
         {"type": "funding", "key": "funding-paper", "labels": ["82170964", "82320108004", "泰山学者", "tsqn202211327", "2022CXGC020511"], "relationship": "enabler", "must_find": true},
-        {"type": "funding", "key": "sd-chunyu-action", "labels": ["春雨行动", "鲁药监械〔2026〕6号", "山东省医疗器械临床创新成果转化"], "relationship": "enabler", "must_find": false},
-        {"type": "funding", "key": "sd-cheng-guozhao-shichang", "labels": ["成果找市场", "山东省重点研发计划（成果找市场）"], "relationship": "enabler", "must_find": false},
+        {"type": "funding_opportunity", "key": "sd-chunyu-action", "labels": ["春雨行动", "鲁药监械〔2026〕6号", "山东省医疗器械临床创新成果转化"], "relationship": "enabler", "must_find": false},
+        {"type": "funding_opportunity", "key": "sd-cheng-guozhao-shichang", "labels": ["成果找市场", "山东省重点研发计划（成果找市场）"], "relationship": "enabler", "must_find": false},
         {"type": "investor", "key": "icurex", "labels": ["iCUREX", "NCB Venture Capital"], "must_find": false},
         {"type": "investor", "key": "fesarius", "labels": ["Fesarius Therapeutics", "Jefferson Life Sciences"], "must_find": false},
         {"type": "investor", "key": "lingjiu-medical", "labels": ["瓴就医疗", "孚腾资本"], "must_find": false}

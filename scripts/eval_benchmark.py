@@ -5,13 +5,15 @@
 
     gold.json（专家金标准，见 benchmark/gold-labels.schema.json）:
         {"papers": [{"id": "...", "title": "...",
-                     "gold": [{"type": "patent|product|competitor|funding|investor",
+                     "gold": [{"type": "patent|product|competitor|funding|funding_opportunity|investor",
                                "key": "规范键（专利号/DOI/规范化名称）",
                                "labels": ["同义名称..."]}, ...]}, ...]}
 
     --ledger 直接读技能产出的 evidence.jsonl，按 claim_type 映射实体类型:
         patent → patent；product_status → product；comparison → competitor；
-        funding → source_type == "investor" ? investor : funding。
+        funding → source_type == "investor" ? investor
+                : source_type == "paper" ? funding（论文自报资助）
+                : funding_opportunity（可申请公共资金/政策）。
         其余 claim_type（performance/inference）不参与实体评测。
 
 匹配（同类型内，规范化名称）:
@@ -33,7 +35,7 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-ENTITY_TYPES = {"patent", "product", "competitor", "funding", "investor"}
+ENTITY_TYPES = {"patent", "product", "competitor", "funding", "funding_opportunity", "investor"}
 _SUFFIXES = frozenset(
     {
         "incorporated", "inc", "ltd", "limited", "llc", "corp", "corporation",
@@ -79,7 +81,13 @@ def ledger_entities(records: Iterable[dict]) -> list[tuple[str, str, str]]:
         elif ct == "comparison":
             typ = "competitor"
         elif ct == "funding":
-            typ = "investor" if r.get("source_type") == "investor" else "funding"
+            st = r.get("source_type")
+            if st == "investor":
+                typ = "investor"
+            elif st == "paper":
+                typ = "funding"          # 论文自报资助（致谢/基金号）
+            else:
+                typ = "funding_opportunity"  # 可申请的公共资金/政策计划
         else:
             continue
         oid = str(r.get("object_id") or "")

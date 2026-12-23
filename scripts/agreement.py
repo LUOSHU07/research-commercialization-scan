@@ -23,7 +23,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ENTITY_TYPES = {"patent", "product", "competitor", "funding", "investor"}
+ENTITY_TYPES = {"patent", "product", "competitor", "funding", "funding_opportunity", "investor"}
 _SUFFIXES = frozenset(
     {
         "incorporated", "inc", "ltd", "limited", "llc", "corp", "corporation",

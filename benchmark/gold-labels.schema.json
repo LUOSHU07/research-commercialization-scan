@@ -23,8 +23,8 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "enum": ["patent", "product", "competitor", "funding", "investor"],
-                  "description": "patent=专利/申请；product=在售或在研产品；competitor=用于性能比较的外部成果/论文；funding=公共资金/论文既有资助；investor=投资机构/产业资本"
+                  "enum": ["patent", "product", "competitor", "funding", "funding_opportunity", "investor"],
+                  "description": "patent=专利/申请；product=在售或在研产品；competitor=用于性能比较的外部成果/论文；funding=论文自报资助（致谢/基金号）；funding_opportunity=可申请的公共资金/政策计划；investor=投资机构/产业资本"
                 },
                 "key": {
                   "type": "string",
