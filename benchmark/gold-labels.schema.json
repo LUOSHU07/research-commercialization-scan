@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "科研成果转化扫描 · 专家金标准标注",
+  "description": "由领域专家为每篇论文标注「应检出对象」（专利/产品/竞品/资助/投资），用于计算 Precision/Recall/F1。标注独立于技能输出，不查看 evidence.jsonl。gold-example.json 为作者示例（非专家金标准），仅演示脚本用法。",
+  "type": "object",
+  "required": ["papers"],
+  "properties": {
+    "papers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "gold"],
+        "properties": {
+          "id": {"type": "string", "description": "论文唯一 ID，与 evidence.jsonl 所在案例目录对应"},
+          "title": {"type": "string"},
+          "doi": {"type": "string"},
+          "domain": {"type": "string"},
+          "gold": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "key", "labels"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["patent", "product", "competitor", "funding", "investor"],
+                  "description": "patent=专利/申请；product=在售或在研产品；competitor=用于性能比较的外部成果/论文；funding=公共资金/论文既有资助；investor=投资机构/产业资本"
+                },
+                "key": {
+                  "type": "string",
+                  "description": "规范键：专利公开号（CN/US/EP/WO…）、DOI、或规范化名称（去公司后缀）"
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {"type": "string"},
+                  "description": "同义名称变体：中英名、缩写、商品名、旧名、子公司名"
+                },
+                "relationship": {
+                  "type": "string",
+                  "enum": ["direct_competitor", "indirect_substitute", "in_development", "enabler", "adjacent_research", "excluded"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["concept", "prototype", "in_development", "registered", "on_market", "discontinued", "unknown"]
+                },
+                "must_find": {
+                  "type": "boolean",
+                  "description": "true=核心必检对象；false=加分项。当前脚本把所有 gold 等权处理，must_find 仅作标注提示"
+                },
+                "notes": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

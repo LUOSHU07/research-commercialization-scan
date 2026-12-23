@@ -1,0 +1,26 @@
+{
+  "papers": [
+    {
+      "id": "smcc-wound-hydrogel",
+      "title": "pH-responsive injectable hydrogel dressing integrating antibacteria, antioxidation, anti-inflammation, and angiogenesis for infected wound healing (Wang et al., 2026)",
+      "doi": "10.1016/j.ijpx.2026.100591",
+      "domain": "biomedical-wound-dressing",
+      "gold": [
+        {"type": "patent", "key": "CN116785228A", "labels": ["微环境响应的多功能可注射水凝胶", "pH/ROS 响应可注射水凝胶"], "relationship": "direct_competitor", "must_find": true},
+        {"type": "patent", "key": "CN118059295A", "labels": ["pH响应型载药水凝胶", "ZIF-8 载药水凝胶"], "relationship": "adjacent_research", "must_find": false},
+        {"type": "patent", "key": "CN116370699A", "labels": ["机械增强型水凝胶伤口敷料"], "relationship": "direct_competitor", "must_find": true},
+        {"type": "product", "key": "silver-alginate-dressing", "labels": ["Biatain Alginate Ag", "拜尔坦", "威高含银藻酸盐敷料", "Coloplast", "银离子藻酸盐敷料", "施乐辉藻酸盐"], "relationship": "indirect_substitute", "status": "on_market", "must_find": true},
+        {"type": "product", "key": "kitosla-cx", "labels": ["Kitosla CX", "Kitosura CX", "iCUREX"], "relationship": "indirect_substitute", "status": "on_market", "must_find": false},
+        {"type": "product", "key": "dermisphere", "labels": ["DermiSphere", "Fesarius"], "relationship": "adjacent_research", "status": "on_market", "must_find": false},
+        {"type": "competitor", "key": "10.3390/polym14091816", "labels": ["SA@MC", "Xie 2022", "minocycline alginate injectable hydrogel"], "relationship": "direct_competitor", "must_find": true},
+        {"type": "competitor", "key": "10.1021/acsami.5c08728", "labels": ["PPTC", "bilayer hydrogel", "curcumin alginate microspheres"], "relationship": "direct_competitor", "must_find": false},
+        {"type": "funding", "key": "funding-paper", "labels": ["82170964", "82320108004", "泰山学者", "tsqn202211327", "2022CXGC020511"], "relationship": "enabler", "must_find": true},
+        {"type": "funding", "key": "sd-chunyu-action", "labels": ["春雨行动", "鲁药监械〔2026〕6号", "山东省医疗器械临床创新成果转化"], "relationship": "enabler", "must_find": false},
+        {"type": "funding", "key": "sd-cheng-guozhao-shichang", "labels": ["成果找市场", "山东省重点研发计划（成果找市场）"], "relationship": "enabler", "must_find": false},
+        {"type": "investor", "key": "icurex", "labels": ["iCUREX", "NCB Venture Capital"], "must_find": false},
+        {"type": "investor", "key": "fesarius", "labels": ["Fesarius Therapeutics", "Jefferson Life Sciences"], "must_find": false},
+        {"type": "investor", "key": "lingjiu-medical", "labels": ["瓴就医疗", "孚腾资本"], "must_find": false}
+      ]
+    }
+  ]
+}

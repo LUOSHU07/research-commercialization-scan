@@ -9,7 +9,7 @@
 | 论文技术指纹 | 提取技术问题、关键指标、实验条件、验证环境，数值可回溯到页码/图表 |
 | 多通道候选检索 | 原理/功能/应用/替代品/作者-发明人多查询，非仅标题 |
 | 检索预算 | 单案例总计 ≤35 次（专利 ≤6、产品/竞品 ≤6、论文与引用 ≤5、公共资金 ≤5、投资机构 ≤5、补漏 ≤8）；遇反爬/需登录页即停；读完论文即建增量文件，边查边写 |
-| 材料/化学宽词 | 主骨架宽词表（材料类别/功能/工艺/指标）见 `references/domain-adapters.md` |
+| 领域适配器 | 生物医药/医疗器械、软件/AI、材料/化学、半导体/电子硬件、小分子药物五类，含主骨架宽词与口径核对规则，见 `references/domain-adapters.md` |
 | 关系分类 | 直接竞品 / 间接替代 / 在研 / 使能 / 相邻 / 排除 |
 | 性能可比性 C0–C3 | C0 不可比、C1 弱比较、C2 可比自报、C3 独立验证；跨条件默认不可比 |
 | 证据台账 + 检索日志 | 每条结论带 source_url、来源类型、独立性、置信度、核验状态 |
@@ -38,10 +38,10 @@
 ├── COMPARISON.md              # 与现有技能/产品的对比报告
 ├── LICENSE                    # 木兰宽松许可证，第2版（MulanPSL-2.0）
 ├── SKILL.md                   # 主指令（A→H 阶段、检索预算、硬性规则）
-├── references/                # 证据规则、数据源、领域适配器、评测、资金源
+├── references/                # 证据规则、数据源、领域适配器、评测与评审量表、资金源
 ├── assets/                    # 报告模板、证据台账 schema
-├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py
-└── benchmark/                 # pilot 种子集与检索结果
+├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py + eval_benchmark.py
+└── benchmark/                 # pilot 种子/检索结果 + 金标准 schema + 标注指南 + 示例
 ```
 
 ## 安装
@@ -50,8 +50,12 @@
 
 ## 验证
 
-- `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试。
-- `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3）。
+- `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试（含可选枚举字段 null 拒绝）。
+- `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3，作者定义种子，**非专家金标准**）。
+- `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/资金/投资）计算 Precision/Recall/F1，直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
+- 内容质量评审量表：`references/evaluation.md`（六维 0–4 分，专家双盲评分）。
+
+> 说明：30–50 篇专家标注基准尚未建立，当前 Recall pilot 为 n=3、作者定义种子；`eval_benchmark.py` 为骨架，正式基准需带消歧的实体对齐与独立专家标注。
 
 ## 许可证
 
