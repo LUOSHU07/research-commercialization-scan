@@ -163,6 +163,11 @@ def main(argv: list[str]) -> int:
     for pid in common:
         a_ents = [g for g in pa[pid].get("gold", []) if g.get("type") in ENTITY_TYPES]
         b_ents = [g for g in pb[pid].get("gold", []) if g.get("type") in ENTITY_TYPES]
+        if not a_ents and not b_ents:
+            p = r = f1 = 1.0
+            paper_f1.append(f1)
+            print(f"{pid}: 双方均未标注（记为一致 F1=1.0）")
+            continue
         hits, a_miss, b_miss = _align(a_ents, b_ents)
         p = hits / len(a_ents) if a_ents else 0.0
         r = hits / len(b_ents) if b_ents else 0.0
@@ -191,8 +196,10 @@ def main(argv: list[str]) -> int:
         for m in b_miss:
             diffs.append((pid, "B-only", f"{m.get('type')}:{m.get('key')}"))
 
-    print("\n== 分类型一致性（宏平均 F1）==")
+    print("\n== 分类型一致性（仅统计双方至少一方标注的类型）==")
     for t in sorted(ENTITY_TYPES):
+        if per_type_a[t] == 0 and per_type_b[t] == 0:
+            continue
         p = per_type_hits[t] / per_type_a[t] if per_type_a[t] else 0.0
         r = per_type_hits[t] / per_type_b[t] if per_type_b[t] else 0.0
         print(f"{t:12s} P={p:.2f} R={r:.2f} F1={_f1(p, r):.2f}  (A={per_type_a[t]}, B={per_type_b[t]}, 命中={per_type_hits[t]})")
