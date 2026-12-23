@@ -63,6 +63,21 @@ def _blob(g: dict) -> str:
     return normalize(" ".join([str(g.get("key") or "")] + [str(l) for l in g.get("labels", [])]))
 
 
+def _token_or_substr(lb: str, rtext: str) -> bool:
+    """标签命中：整词相等优先；纯 Latin 标签仅长度≥6 才允许子串，CJK ≥2 字即允许子串。"""
+    if not lb:
+        return False
+    if lb in rtext.split():
+        return True
+    cjk = sum(1 for ch in lb if "\u4e00" <= ch <= "\u9fff")
+    if cjk >= 2 and lb in rtext:
+        return True
+    ascii_alpha = sum(1 for ch in lb if ch.isascii() and ch.isalpha())
+    if ascii_alpha >= 6 and lb in rtext:
+        return True
+    return False
+
+
 def entities_match(a: dict, b: dict) -> bool:
     if a.get("type") != b.get("type"):
         return False
@@ -70,12 +85,10 @@ def entities_match(a: dict, b: dict) -> bool:
     if _keys_match(ka, kb):
         return True
     for lab in a.get("labels", []):
-        lb = normalize(str(lab))
-        if lb and len(lb) >= 4 and lb in _blob(b):
+        if _token_or_substr(normalize(str(lab)), _blob(b)):
             return True
     for lab in b.get("labels", []):
-        lb = normalize(str(lab))
-        if lb and len(lb) >= 4 and lb in _blob(a):
+        if _token_or_substr(normalize(str(lab)), _blob(a)):
             return True
     return False
 

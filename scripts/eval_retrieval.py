@@ -1,5 +1,9 @@
 """eval_retrieval.py — 计算科研成果转化扫描的 Recall（初步评测骨架）。
 
+**已取代**：本脚本仅支持「扁平名称名单」的 Recall，无实体类型、无 Precision、
+无检索侧去重。正式评测改用 `scripts/eval_benchmark.py`（实体级 P/R/F1）。
+本脚本仅保留用于历史 pilot 数据（benchmark/seed-papers.json、retrieved.json）的复现。
+
 用法:
     python eval_retrieval.py --seed seed.json --retrieved retrieved.json
 

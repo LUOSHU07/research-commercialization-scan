@@ -101,6 +101,25 @@ def _key_match(gold_key: str, rkey: str) -> bool:
     return False
 
 
+def _token_or_substr(lb: str, rtext: str) -> bool:
+    """标签命中：整词相等（短缩写/数字可靠命中），或按脚本感知的长串子串。
+
+    避免短 Latin 词误配（如 "hina" 命中 "china"）：纯 Latin 标签仅当长度≥6 才允许子串，
+    且整词相等优先；CJK 标签 ≥2 字即允许子串（中文无空格分词）。
+    """
+    if not lb:
+        return False
+    if lb in rtext.split():
+        return True
+    cjk = sum(1 for ch in lb if "\u4e00" <= ch <= "\u9fff")
+    if cjk >= 2 and lb in rtext:
+        return True
+    ascii_alpha = sum(1 for ch in lb if ch.isascii() and ch.isalpha())
+    if ascii_alpha >= 6 and lb in rtext:
+        return True
+    return False
+
+
 def gold_found(g: dict, typed_pool: list[tuple[str, str]]) -> bool:
     gk = normalize(str(g.get("key") or ""))
     for rkey, rtext in typed_pool:
@@ -108,7 +127,7 @@ def gold_found(g: dict, typed_pool: list[tuple[str, str]]) -> bool:
             return True
         for label in g.get("labels", []):
             lb = normalize(str(label))
-            if lb and len(lb) >= 4 and lb in rtext:
+            if _token_or_substr(lb, rtext):
                 return True
     return False
 

@@ -8,7 +8,9 @@
 独立性边界（诚实声明）:
     - 数据源与技能的网页搜索通道解耦、可复现、可审计；但不等于「人类专家判断相关性」。
     - 检索词（device_term）与入选规则仍包含人为主观性，正式基准应由专家先定域再跑脚本。
-    - 专利通道未实现（Google Patents 无稳定免密钥 API；建议 Espacenet OPS key 或人工补充）。
+    - 专利通道未实现：推荐键值源为 USPTO PatentsView（api.patentsview.org，免密钥），
+      本开发环境对其 TLS 握手失败，故未接入验证；可用环境请按 PatentsView 查询语法补充，
+      或改用 Espacenet OPS（需 key）／人工补充公开号。
 
 用法:
     python build_gold.py --papers in.json --out gold.json
