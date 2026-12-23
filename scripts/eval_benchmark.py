@@ -20,6 +20,7 @@
     正式基准应改用带消歧的实体对齐（同名异义/更名/子母公司），本脚本为骨架。
 
 输出: 每类 Precision/Recall/F1、宏平均、微平均、各类实体计数。
+宏平均仅统计已标注（gold>0）的类型，未标注类型不参与平均。
 退出码: 0 正常；1 数据/解析错误；2 用法错误。只依赖标准库。
 """
 
@@ -220,10 +221,16 @@ def main(argv: list[str]) -> int:
     micro_p = micro_tp / micro_retr if micro_retr else 0.0
     micro_r = micro_tp / micro_gold if micro_gold else 0.0
     micro_f1 = 2 * micro_p * micro_r / (micro_p + micro_r) if (micro_p + micro_r) else 0.0
-    macro_p = sum(r[1] for r in rows) / len(rows)
-    macro_r = sum(r[2] for r in rows) / len(rows)
-    macro_f1 = sum(r[3] for r in rows) / len(rows)
-    print(f"\n宏平均  P={macro_p:.3f}  R={macro_r:.3f}  F1={macro_f1:.3f}")
+    annotated = [r for r in rows if r[4] > 0]
+    if annotated:
+        macro_p = sum(r[1] for r in annotated) / len(annotated)
+        macro_r = sum(r[2] for r in annotated) / len(annotated)
+        macro_f1 = sum(r[3] for r in annotated) / len(annotated)
+    else:
+        macro_p = macro_r = macro_f1 = 0.0
+    unannotated = [r[0] for r in rows if r[4] == 0]
+    print(f"\n宏平均  P={macro_p:.3f}  R={macro_r:.3f}  F1={macro_f1:.3f}  "
+          f"（仅统计已标注类型 gold>0；未标注类型：{', '.join(unannotated) or '无'}）")
     print(f"微平均  P={micro_p:.3f}  R={micro_r:.3f}  F1={micro_f1:.3f}  (tp={micro_tp}, gold={micro_gold}, retrieved={micro_retr})")
     return 0
 
