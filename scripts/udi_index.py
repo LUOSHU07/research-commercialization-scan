@@ -49,6 +49,7 @@ _FIELDS = {
     "ggxh": "spec", "cpms": "descr", "flbm": "category",
     "zczbhhzbapzbh": "cert", "ylqxzcrbarmc": "registrant", "cpbsfbrq": "pubdate",
 }
+_COLS = ["udi", "name", "trade", "spec", "descr", "category", "cert", "registrant", "pubdate"]
 
 
 def _get(url: str, timeout: int = 60) -> bytes:
@@ -114,12 +115,22 @@ def build(out: Path, packs: list[str], timeout: int) -> int:
         print(f"[{pack}] {len(raw)/1e6:.2f} MB，解析 XML...")
         z = zipfile.ZipFile(io.BytesIO(raw))
         n = 0
+        batch: list[tuple] = []
+
+        def flush() -> None:
+            nonlocal n
+            if batch:
+                con.executemany(
+                    "INSERT OR IGNORE INTO devices VALUES (?,?,?,?,?,?,?,?,?)", batch)
+                n += len(batch)
+                batch.clear()
+
         for xml_bytes in _iter_xml(z):
             for rec in _parse_devices(xml_bytes):
-                con.execute(
-                    "INSERT OR IGNORE INTO devices VALUES (:udi,:name,:trade,:spec,:descr,:category,:cert,:registrant,:pubdate)",
-                    rec)
-                n += 1
+                batch.append(tuple(rec[c] for c in _COLS))
+                if len(batch) >= 10000:
+                    flush()
+        flush()
         con.commit()
         total += n
         print(f"[{pack}] 新增 {n} 条（累计 {total}）")
