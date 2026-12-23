@@ -8,7 +8,7 @@
 |---|---|
 | 论文技术指纹 | 提取技术问题、关键指标、实验条件、验证环境，数值可回溯到页码/图表 |
 | 多通道候选检索 | 原理/功能/应用/替代品/作者-发明人多查询，非仅标题 |
-| 检索预算 | 五通道各 4–6 次查询，全轮总计 ≤35 次；读完论文即建增量文件，边查边写 |
+| 检索预算 | 单案例总计 ≤35 次（专利 ≤6、产品/竞品 ≤6、论文与引用 ≤5、公共资金 ≤5、投资机构 ≤5、补漏 ≤8）；遇反爬/需登录页即停；读完论文即建增量文件，边查边写 |
 | 材料/化学宽词 | 主骨架宽词表（材料类别/功能/工艺/指标）见 `references/domain-adapters.md` |
 | 关系分类 | 直接竞品 / 间接替代 / 在研 / 使能 / 相邻 / 排除 |
 | 性能可比性 C0–C3 | C0 不可比、C1 弱比较、C2 可比自报、C3 独立验证；跨条件默认不可比 |
@@ -26,6 +26,7 @@
 .
 ├── README.md
 ├── COMPARISON.md              # 与现有技能/产品的对比报告
+├── LICENSE                    # 木兰宽松许可证，第2版（MulanPSL-2.0）
 ├── SKILL.md                   # 主指令（A→H 阶段、检索预算、硬性规则）
 ├── references/                # 证据规则、数据源、领域适配器、评测、资金源
 ├── assets/                    # 报告模板、证据台账 schema
@@ -39,5 +40,23 @@
 
 ## 验证
 
-- `scripts/validate_ledger.py`：证据台账校验，仅标准库；18 个回归测试。
+- `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试。
 - `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3）。
+
+## 许可证
+
+Copyright (c) 2026 LUOSHU07
+
+本项目采用**木兰宽松许可证，第2版（MulanPSL-2.0）**授权。许可证全文见 [LICENSE](LICENSE)，亦可从 http://license.coscl.org.cn/MulanPSL2 获取。使用、复制、修改与分发须遵守该许可证条款。
+
+```
+Copyright (c) 2026 LUOSHU07
+research-commercialization-scan is licensed under Mulan PSL v2.
+You can use this software according to the terms and conditions of the MulanPSL v2.
+You may obtain a copy of MulanPSL v2 at:
+         http://license.coscl.org.cn/MulanPSL2
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+See the Mulan PSL v2 for more details.
+```

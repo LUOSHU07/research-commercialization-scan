@@ -23,6 +23,14 @@
     "object_id": {
       "type": "string"
     },
+    "relationship": {
+      "type": "string",
+      "enum": ["direct_competitor", "indirect_substitute", "in_development", "enabler", "adjacent_research", "excluded"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "prototype", "in_development", "registered", "on_market", "discontinued", "unknown"]
+    },
     "source_url": {
       "type": "string",
       "minLength": 1

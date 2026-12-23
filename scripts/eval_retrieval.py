@@ -26,16 +26,27 @@ from pathlib import Path
 
 _SUFFIXES = frozenset(
     {
-        "incorporated", "inc", "ltd", "llc", "corp", "corporation", "co", "plc",
+        "incorporated", "inc", "ltd", "limited", "llc", "corp", "corporation",
+        "co", "company", "plc",
         "gmbh", "ag", "sa", "nv", "bv", "kk",
         "股份有限公司", "有限公司", "有限责任公司", "集团",
     }
 )
 _NON_ALNUM_RE = re.compile(r"[^0-9a-z\u4e00-\u9fff]+")
+# 中文公司后缀按从长到短排列，逐个从尾部剥离，避免「股份有限公司」被误剥成「股份」。
+_CN_SUFFIXES_ORDERED = ("股份有限公司", "有限责任公司", "有限公司", "集团")
 
 
 def _normalize(name: str) -> str:
     text = name.lower().strip()
+    # 中文名无空格分词，`split()` 去后缀会失效；先按尾部后缀循环剥离。
+    while True:
+        for suffix in _CN_SUFFIXES_ORDERED:
+            if text.endswith(suffix):
+                text = text[: -len(suffix)]
+                break
+        else:
+            break
     text = _NON_ALNUM_RE.sub(" ", text)
     parts = [p for p in text.split() if p not in _SUFFIXES]
     return " ".join(parts)

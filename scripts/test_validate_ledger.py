@@ -60,6 +60,50 @@ class ValidateLedgerTest(unittest.TestCase):
         )
         self.assertEqual(v.main(["validate_ledger.py", str(ledger)]), 1)
 
+    def test_relationship_valid(self) -> None:
+        ledger = self._ledger(
+            "rel.jsonl",
+            '{"claim_id":"claim-001","claim_type":"product_status","statement":"x",'
+            '"source_url":"https://a.example","source_type":"company",'
+            '"relationship":"direct_competitor"}\n',
+        )
+        self.assertEqual(v.main(["validate_ledger.py", str(ledger)]), 0)
+
+    def test_relationship_invalid_enum(self) -> None:
+        ledger = self._ledger(
+            "relbad.jsonl",
+            '{"claim_id":"claim-001","claim_type":"product_status","statement":"x",'
+            '"source_url":"https://a.example","source_type":"company",'
+            '"relationship":"competitor"}\n',
+        )
+        self.assertEqual(v.main(["validate_ledger.py", str(ledger)]), 1)
+
+    def test_status_valid(self) -> None:
+        ledger = self._ledger(
+            "st.jsonl",
+            '{"claim_id":"claim-001","claim_type":"product_status","statement":"x",'
+            '"source_url":"https://a.example","source_type":"company",'
+            '"status":"on_market"}\n',
+        )
+        self.assertEqual(v.main(["validate_ledger.py", str(ledger)]), 0)
+
+    def test_status_invalid_enum(self) -> None:
+        ledger = self._ledger(
+            "stbad.jsonl",
+            '{"claim_id":"claim-001","claim_type":"product_status","statement":"x",'
+            '"source_url":"https://a.example","source_type":"company",'
+            '"status":"sold"}\n',
+        )
+        self.assertEqual(v.main(["validate_ledger.py", str(ledger)]), 1)
+
+    def test_null_enum_rejected(self) -> None:
+        ledger = self._ledger(
+            "nullenum.jsonl",
+            '{"claim_id":"claim-001","claim_type":"performance","statement":"x",'
+            '"source_url":"https://a.example","source_type":"paper","confidence":null}\n',
+        )
+        self.assertEqual(v.main(["validate_ledger.py", str(ledger)]), 1)
+
     def test_missing_source(self) -> None:
         ledger = self._ledger(
             "s.jsonl",

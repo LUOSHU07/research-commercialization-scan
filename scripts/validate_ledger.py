@@ -32,9 +32,28 @@ DIRECTNESS = {"direct", "indirect"}
 CONFIDENCE = {"high", "moderate", "low"}
 VERIFICATION_STATUS = {"verified", "partial", "conflicted", "unverified"}
 COMPARISON_LEVELS = {"C0", "C1", "C2", "C3"}
+RELATIONSHIPS = {
+    "direct_competitor",
+    "indirect_substitute",
+    "in_development",
+    "enabler",
+    "adjacent_research",
+    "excluded",
+}
+STATUSES = {
+    "concept",
+    "prototype",
+    "in_development",
+    "registered",
+    "on_market",
+    "discontinued",
+    "unknown",
+}
 # 已知字段集合：额外字段忽略并警告（前向兼容）。
 KNOWN_FIELDS = set(REQUIRED_FIELDS) | {
     "object_id",
+    "relationship",
+    "status",
     "source_date",
     "retrieved_at",
     "locator",
@@ -82,7 +101,7 @@ def _check_nonempty(obj: dict, field: str, problems: list[str], lineno: int) -> 
 
 
 def _check_enum(obj: dict, field: str, allowed: set[str], problems: list[str], lineno: int) -> None:
-    if field not in obj or obj[field] is None:
+    if field not in obj:
         return
     value = obj[field]
     if not isinstance(value, str) or value not in allowed:
@@ -139,6 +158,8 @@ def validate_ledger(
         _check_enum(obj, "confidence", CONFIDENCE, problems, lineno)
         _check_enum(obj, "verification_status", VERIFICATION_STATUS, problems, lineno)
         _check_enum(obj, "comparison_level", COMPARISON_LEVELS, problems, lineno)
+        _check_enum(obj, "relationship", RELATIONSHIPS, problems, lineno)
+        _check_enum(obj, "status", STATUSES, problems, lineno)
         _check_bool(obj, "independent", problems, lineno)
         _check_optional_str(obj, "object_id", problems, lineno)
         for _field in ("source_date", "retrieved_at", "locator", "notes"):
