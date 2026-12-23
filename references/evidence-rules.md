@@ -19,6 +19,12 @@
 
 临床试验、注册获批、在售是三个不同状态，不得混用。一个产品可同时处于多个监管阶段，须分别记录各阶段状态。
 
+## 可选字段：省略 vs null
+
+- 可选枚举字段 `relationship`、`status`、`directness`、`confidence`、`verification_status`、`comparison_level`：不适用时**整键省略**，不得写 `null`；校验器把枚举字段的 `null` 判为非法取值。
+- 仅 `source_date`、`retrieved_at`、`locator`、`notes` 允许 `null`。
+- 快速批量写台账时最易在资金/投资记录上误写 `"status": null` 或 `"relationship": null`，务必省略整键。
+
 ## 性能可比性 C0–C3
 
 - **C0 不可比较**：指标定义、单位或测试条件不一致；

@@ -83,7 +83,7 @@ description: 将论文 PDF、DOI 或全文转化为可追溯的科研成果转�
 每个案例新建一个目录，写入三个文件：
 
 1. `report.md` —— 报告，结构见 `assets/report-template.md`；由 `evidence.jsonl` 合成，正文结论逐一引用台账 `claim_id`；
-2. `evidence.jsonl` —— 每条事实/比较/候选一条记录，字段约束见 `assets/evidence-ledger.schema.json`；候选对象用 `relationship` 字段标注关系分类、用 `status` 字段标注产品状态；
+2. `evidence.jsonl` —— 每条事实/比较/候选一条记录，字段约束见 `assets/evidence-ledger.schema.json`；候选对象用 `relationship` 字段标注关系分类、用 `status` 字段标注产品状态；可选枚举字段不适用时整键省略、不得写 `null`（详见 `references/evidence-rules.md`）；
 3. `search-log.md` —— 检索式、数据源、日期、筛选规则、失败来源、覆盖限制。
 
 写完 `evidence.jsonl` 后必须运行校验脚本，失败先修复：
