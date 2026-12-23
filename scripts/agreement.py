@@ -46,6 +46,8 @@ def normalize(name: str) -> str:
             break
     text = _NON_ALNUM_RE.sub(" ", text)
     parts = [p for p in text.split() if p not in _SUFFIXES]
+    while parts and parts[0] == "the":
+        parts = parts[1:]
     return " ".join(parts)
 
 

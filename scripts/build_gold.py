@@ -2,6 +2,7 @@
 
 用途: 解决「金标准来自技能自身输出」的循环。金标准改由免密钥权威 API 生成:
     - Crossref   works/{doi} -> funder[]        => funding 金标准（论文自报资助）
+    - DataCite  dois/{doi}（arXiv/Zenodo 等）    => funding 兜底（Crossref 失败/空时）
     - openFDA    510(k) 按 device_name 检索     => product 金标准（美国在售医疗器械）
     - OpenAlex   works/doi:{doi}                => paper/competitor 金标准（引用/相关工作）
 
@@ -56,6 +57,26 @@ def _crossref_funders(doi: str, timeout: int) -> list[dict]:
             "key": name or awards[0],
             "labels": [x for x in [name] + awards if x],
             "notes": f"Crossref funder（DOI {f.get('DOI', '')}）",
+        })
+    return out
+
+
+def _datacite_funders(doi: str, timeout: int) -> list[dict]:
+    """DataCite 兜底：arXiv/Zenodo/figshare 等 DataCite 注册的 DOI 不在 Crossref。"""
+    url = f"https://api.datacite.org/dois/{urllib.parse.quote(doi, safe='/')}"
+    data = _get(url, timeout)
+    attrs = (data.get("data") or {}).get("attributes") or {}
+    out = []
+    for f in attrs.get("fundingReferences", []) or []:
+        name = f.get("funderName") or f.get("funder") or ""
+        award = f.get("awardNumber") or ""
+        if not name and not award:
+            continue
+        out.append({
+            "type": "funding",
+            "key": name or award,
+            "labels": [x for x in [name, award] if x],
+            "notes": "DataCite funder",
         })
     return out
 
@@ -131,14 +152,24 @@ def main(argv: list[str]) -> int:
         gold = []
         print(f"== {pid}（doi={doi}）")
         if doi:
+            funders: list[dict] = []
             try:
-                gold += _crossref_funders(doi, timeout)
-                print(f"   funding（Crossref）：{len(gold)} 条（含零条时以 0 计）")
+                funders = _crossref_funders(doi, timeout)
+            except SystemExit as exc:
+                print(f"   [Crossref 失败，尝试 DataCite] {exc}")
+            if not funders:
+                try:
+                    funders = _datacite_funders(doi, timeout)
+                except SystemExit as exc:
+                    print(f"   [DataCite 失败] {exc}")
+            gold += funders
+            print(f"   funding：{len(funders)} 条（Crossref 优先，空/失败则 DataCite 兜底）")
+            try:
                 title = _openalex_title(doi, timeout)
                 if title:
                     print(f"   paper（OpenAlex）：{title[:60]}")
             except SystemExit as exc:
-                print(f"   [跳过 Crossref/OpenAlex] {exc}")
+                print(f"   [OpenAlex 失败] {exc}")
         term = p.get("device_term")
         if term:
             limit = int(p.get("device_limit", 15))
