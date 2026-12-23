@@ -143,8 +143,11 @@ def main(argv: list[str]) -> int:
         if term:
             limit = int(p.get("device_limit", 15))
             pcode = p.get("product_code") or ""
-            gold += _openfda_products(term, limit, timeout, pcode)
-            print(f"   product（openFDA 510(k)，term={term}，limit={limit}，product_code={pcode or '不限'}）：已加入")
+            try:
+                gold += _openfda_products(term, limit, timeout, pcode)
+                print(f"   product（openFDA 510(k)，term={term}，limit={limit}，product_code={pcode or '不限'}）：已加入")
+            except SystemExit as exc:
+                print(f"   [跳过 openFDA] {exc}")
         gold_papers.append({"id": pid, "title": p.get("title", ""), "doi": doi,
                             "gold": gold, "source": "build_gold.py（结构化库自动生成）"})
 

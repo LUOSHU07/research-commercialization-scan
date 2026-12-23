@@ -50,6 +50,7 @@
 3. **证据台账 + 检索日志**：每条结论带 source_url、来源类型、独立性、置信度、核验状态；对应 2026 年国内调研指出的"算法推演缺少透明依据"痛点。[数智工具调研](https://news.qq.com/rain/a/20261128A04Y8600)
 4. **资金源三层提取**：论文自身资助方（OpenAlex funders/awards）→ 公共/概念验证 → 产业/股权；实测用 OpenAlex 提取到 NRF/MSIT/KIST 及资助号。
 5. **本地可运行、无密钥**：校验脚本仅用 Python 标准库。
+6. **独立评测基础设施**：金标准 schema + 实体级 P/R/F1（`eval_benchmark.py`）+ 双标注一致性（`agreement.py`）+ 结构化金标准生成（`build_gold.py`，Crossref/openFDA/OpenAlex），拆解「金标准来自技能自身输出」的循环；多数同类工具只有自评或没有基准。
 
 ### 4.2 弱项（如实）
 
@@ -60,10 +61,13 @@
 
 ## 5. 实测证据
 
-- 端到端跑通 2 篇真实论文（钙钛矿叠层、CRISPR 碱基编辑递送），三产物（report/evidence/search-log）+ 校验器 exit 0。
-- 23 个回归测试覆盖校验器边界（缺字段/枚举/重复 claim/空文件/坏 JSON/BOM/编码等）。
-- 基准 pilot 宏 Recall 0.867（n=3，作者定义种子，非专家金标准）。
-- 2 个真实 bug 被验证流程捕获并修复（claim_id 格式、可选字段类型）。
+- 端到端跑通多篇真实论文（钙钛矿叠层、CRISPR 碱基编辑递送、SMCC 创面水凝胶、普鲁士蓝钠电、GaN HEMT、MXene），三产物（report/evidence/search-log）+ 校验器 exit 0。
+- 自动化测试：静态完整性、能力矩阵、评测脚本边界 25 项（eval_retrieval/eval_benchmark/agreement/build_gold）、确定性、四案例合规、发布一致性；全量 0 失败。
+- `validate_ledger.py` 23 个回归测试（缺字段/枚举/重复 claim/空文件/坏 JSON/BOM/编码等）。
+- 实体级评测 `eval_benchmark.py`：六类实体 P/R/F1、检索侧按去重实体计 Precision、宏平均仅计已标注类型；`funding` 拆分为论文资助/资金计划/投资三类。
+- 独立结构化金标准 `build_gold.py`（Crossref 资助 / openFDA 510(k) / OpenAlex）：SMCC 案例论文资助通道 Recall 1.0（4/4，与 Crossref 逐条吻合），产品通道照出中美市场区域口径差异。
+- 双标注一致性 `agreement.py`（实体级 F1＝人类上限）+ 独立专家标注执行计划（见 `benchmark/annotation-plan.md`）。
+- 基准 pilot 宏 Recall 0.867（n=3，作者定义种子，非专家金标准）；30–50 篇专家金标准待建立。
 
 ## 6. 边界与免责
 
