@@ -38,6 +38,8 @@ description: 将论文 PDF、DOI 或全文转化为可追溯的科研成果转�
 - G 资助与投资来源匹配 —— 见 `references/funding-sources.md`（G4）
 - H 发展路径与人工复核 —— 结构见 `assets/report-template.md` 第 6、8 节
 
+各设计点的方法学依据（C0–C3、TRL、证据可追溯、「未检出」、金标准基准等）见 `references/methodology-anchors.md`。
+
 ## 质量门 G1–G4（通过才进入下一阶段）
 
 - **G1 数值可回溯**：每个关键指标带单位、基线、样本量与页码/图表定位；明确区分论文自报数值、外部检索事实、模型推断。
