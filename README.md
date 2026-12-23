@@ -40,8 +40,8 @@
 ├── SKILL.md                   # 主指令（A→H 阶段、检索预算、硬性规则）
 ├── references/                # 证据规则、数据源、领域适配器、评测与评审量表、资金源
 ├── assets/                    # 报告模板、证据台账 schema
-├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py + eval_benchmark.py
-└── benchmark/                 # pilot 种子/检索结果 + 金标准 schema + 标注指南 + 示例
+├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py + eval_benchmark.py + agreement.py + build_gold.py
+└── benchmark/                 # pilot 种子/检索结果 + 金标准 schema + 标注指南/执行计划 + 示例
 ```
 
 ## 安装
@@ -52,10 +52,12 @@
 
 - `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试（含可选枚举字段 null 拒绝）。
 - `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3，作者定义种子，**非专家金标准**）。
-- `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/资金/投资）计算 Precision/Recall/F1，直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
+- `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/资金/投资）计算 Precision/Recall/F1（检索侧按去重实体计），直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
+- `scripts/build_gold.py`：从 Crossref / openFDA(510(k)) / OpenAlex 免密钥确定性生成**独立于技能检索通道的结构化金标准**；解决「金标准来自技能自身输出」的循环（见 `benchmark/annotation-plan.md` 互补路径）。
+- `scripts/agreement.py`：双标注一致性（实体级 F1＝人类上限）+ 分歧清单，供第三位专家裁定。
 - 内容质量评审量表：`references/evaluation.md`（六维 0–4 分，专家双盲评分）。
 
-> 说明：30–50 篇专家标注基准尚未建立，当前 Recall pilot 为 n=3、作者定义种子；`eval_benchmark.py` 为骨架，正式基准需带消歧的实体对齐与独立专家标注。
+> 说明：30–50 篇专家标注基准尚未建立，当前 Recall pilot 为 n=3、作者定义种子；`eval_benchmark.py` 为骨架，正式基准需带消歧的实体对齐与独立专家标注。结构化金标准可替代「金标准来自技能输出」的循环，但不替代专家对相关性的判断。
 
 ## 许可证
 

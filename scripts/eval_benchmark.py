@@ -20,6 +20,7 @@
     正式基准应改用带消歧的实体对齐（同名异义/更名/子母公司），本脚本为骨架。
 
 输出: 每类 Precision/Recall/F1、宏平均、微平均、各类实体计数。
+Precision 分母为「去重后的检索实体（同类型 + 规范化 key）」；Recall 分子为「命中的 gold 实体数」。
 宏平均仅统计已标注（gold>0）的类型，未标注类型不参与平均。
 退出码: 0 正常；1 数据/解析错误；2 用法错误。只依赖标准库。
 """
@@ -178,8 +179,24 @@ def main(argv: list[str]) -> int:
 
     retrieved = ledger_entities(records)
 
-    # 汇总各类计数
-    per_type = {t: {"tp": 0, "retrieved": 0, "gold": 0} for t in ENTITY_TYPES}
+    # 检索侧去重（同类型 + 规范化 key）：Precision 以「去重实体」为分母
+    distinct: dict[tuple[str, str], str] = {}
+    for tp, key, text in retrieved:
+        if (tp, key) not in distinct:
+            distinct[(tp, key)] = text
+    distinct_by_type: dict[str, list[tuple[str, str]]] = {t: [] for t in ENTITY_TYPES}
+    for (tp, key), text in distinct.items():
+        distinct_by_type[tp].append((key, text))
+
+    # gold 按类型汇总（跨论文）
+    gold_by_type: dict[str, list[dict]] = {t: [] for t in ENTITY_TYPES}
+    for paper in papers:
+        for g in paper.get("gold", []):
+            if g.get("type") in ENTITY_TYPES:
+                gold_by_type[g["type"]].append(g)
+
+    per_type = {t: {"gold": 0, "retrieved": 0, "gold_matched": 0, "retrieved_correct": 0}
+                for t in ENTITY_TYPES}
     for paper in papers:
         pid = paper.get("id", "?")
         gold_list = [g for g in paper.get("gold", []) if g.get("type") in ENTITY_TYPES]
@@ -187,39 +204,40 @@ def main(argv: list[str]) -> int:
         for g in gold_list:
             t = g["type"]
             per_type[t]["gold"] += 1
-            pool = [(k, tx) for (tp, k, tx) in retrieved if tp == t]
-            if gold_found(g, pool):
-                per_type[t]["tp"] += 1
+            if gold_found(g, distinct_by_type[t]):
+                per_type[t]["gold_matched"] += 1
                 print(f"   [命中] {t}: {g.get('key')}")
             else:
                 print(f"   [漏检] {t}: {g.get('key')}")
 
-    # 检索侧各类型总数
-    from collections import Counter
-    retr_counts = Counter(tp for (tp, _, _) in retrieved)
+    # 每个去重后的检索实体，是否命中任一 gold（Precision 分母 = 去重实体）
     for t in ENTITY_TYPES:
-        per_type[t]["retrieved"] = retr_counts.get(t, 0)
-        # 检索中「命中某 gold」的实体数，去重按 key 统计一次（近似：tp 已按 gold 命中累计）
+        per_type[t]["retrieved"] = len(distinct_by_type[t])
+        for key, text in distinct_by_type[t]:
+            if any(gold_found(g, [(key, text)]) for g in gold_by_type[t]):
+                per_type[t]["retrieved_correct"] += 1
 
     print("\n== 分类型指标 ==")
     rows = []
     for t in ENTITY_TYPES:
-        tp = per_type[t]["tp"]
         gold_n = per_type[t]["gold"]
         retr_n = per_type[t]["retrieved"]
-        prec = tp / retr_n if retr_n else 0.0
-        rec = tp / gold_n if gold_n else 0.0
+        gold_matched = per_type[t]["gold_matched"]
+        retr_correct = per_type[t]["retrieved_correct"]
+        prec = retr_correct / retr_n if retr_n else 0.0
+        rec = gold_matched / gold_n if gold_n else 0.0
         f1 = 2 * prec * rec / (prec + rec) if (prec + rec) else 0.0
-        rows.append((t, prec, rec, f1, gold_n, retr_n, tp))
+        rows.append((t, prec, rec, f1, gold_n, retr_n, gold_matched, retr_correct))
         print(f"{t:12s} P={prec:.2f}  R={rec:.2f}  F1={f1:.2f}  "
-              f"(gold={gold_n}, retrieved={retr_n}, tp={tp})")
+              f"(gold={gold_n}, retrieved={retr_n}, 命中gold={gold_matched}, 正确retrieved={retr_correct})")
 
-    # 微平均：池化 tp / 池化 gold、池化 tp / 池化 retrieved
-    micro_tp = sum(r[6] for r in rows)
+    # 微平均：正确 retrieved / 总 retrieved；命中 gold / 总 gold
+    micro_correct = sum(r[7] for r in rows)
+    micro_matched = sum(r[6] for r in rows)
     micro_gold = sum(r[4] for r in rows)
     micro_retr = sum(r[5] for r in rows)
-    micro_p = micro_tp / micro_retr if micro_retr else 0.0
-    micro_r = micro_tp / micro_gold if micro_gold else 0.0
+    micro_p = micro_correct / micro_retr if micro_retr else 0.0
+    micro_r = micro_matched / micro_gold if micro_gold else 0.0
     micro_f1 = 2 * micro_p * micro_r / (micro_p + micro_r) if (micro_p + micro_r) else 0.0
     annotated = [r for r in rows if r[4] > 0]
     if annotated:
@@ -231,7 +249,8 @@ def main(argv: list[str]) -> int:
     unannotated = [r[0] for r in rows if r[4] == 0]
     print(f"\n宏平均  P={macro_p:.3f}  R={macro_r:.3f}  F1={macro_f1:.3f}  "
           f"（仅统计已标注类型 gold>0；未标注类型：{', '.join(unannotated) or '无'}）")
-    print(f"微平均  P={micro_p:.3f}  R={micro_r:.3f}  F1={micro_f1:.3f}  (tp={micro_tp}, gold={micro_gold}, retrieved={micro_retr})")
+    print(f"微平均  P={micro_p:.3f}  R={micro_r:.3f}  F1={micro_f1:.3f}  "
+          f"(命中gold={micro_matched}, 正确retrieved={micro_correct}, gold={micro_gold}, retrieved={micro_retr})")
     return 0
 
 

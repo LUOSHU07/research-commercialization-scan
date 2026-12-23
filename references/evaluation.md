@@ -15,7 +15,12 @@
 - 投资来源：有证据候选比例、匹配理由可追溯率、过期资助通知率；
 - 端到端：专家评分、重大事实错误数、人工复核耗时、相对人工基线节约时间。
 
-实体级 Precision/Recall/F1 用 `scripts/eval_benchmark.py` 计算（`--gold` 金标准 + `--ledger` 技能产出的 evidence.jsonl）；金标准字段与标注纪律见 `benchmark/gold-labels.schema.json` 与 `benchmark/annotation-guide.md`。
+实体级 Precision/Recall/F1 用 `scripts/eval_benchmark.py` 计算（`--gold` 金标准 + `--ledger` 技能产出的 evidence.jsonl；检索侧按去重实体计）；金标准字段与标注纪律见 `benchmark/gold-labels.schema.json` 与 `benchmark/annotation-guide.md`。
+
+金标准两条互补来源（见 `benchmark/annotation-plan.md`）：
+
+- **独立专家标注**：双标注 + `scripts/agreement.py` 算人类上限 F1 + 第三位专家裁定。
+- **结构化金标准**：`scripts/build_gold.py` 从 Crossref/openFDA/OpenAlex 确定性生成，独立于技能检索通道，解决「金标准来自技能自身输出」的循环；须注意市场区域对齐（openFDA=美国 vs NMPA=中国）与检索词定域。
 
 ## 内容质量评审量表（专家双盲评分）
 
