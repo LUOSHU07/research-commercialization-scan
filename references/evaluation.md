@@ -20,7 +20,7 @@
 金标准两条互补来源（见 `benchmark/annotation-plan.md`）：
 
 - **独立专家标注**：双标注 + `scripts/agreement.py` 算人类上限 F1 + 第三位专家裁定。
-- **结构化金标准**：`scripts/build_gold.py` 从 Crossref/openFDA/OpenAlex 确定性生成，独立于技能检索通道，解决「金标准来自技能自身输出」的循环；须注意市场区域对齐（openFDA=美国 vs NMPA=中国）与检索词定域。
+- **结构化金标准**：`scripts/build_gold.py` 从 Crossref/DataCite（资助）、openFDA（美国器械）、NMPA UDI（中国器械，`scripts/udi_index.py` 本地索引，官方公开免密钥下载）、OpenAlex（相关工作）确定性生成，独立于技能检索通道，解决「金标准来自技能自身输出」的循环；须注意检索词定域（同一关键词会混入相邻产品类，如藻酸盐敷料 vs 牙科藻酸盐印模材料）。
 
 ## 内容质量评审量表（专家双盲评分）
 

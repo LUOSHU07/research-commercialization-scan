@@ -31,6 +31,7 @@
 ## 生物医药/器械
 
 - NMPA 数据查询（https://www.nmpa.gov.cn/datasearch/search-result.html）
+- NMPA 医疗器械唯一标识（UDI）数据库公开下载（https://udi.nmpa.gov.cn/download.html）：全量/月/周/日数据包，免密钥，`scripts/udi_index.py` 可建本地索引，供结构化金标准查询中国在售器械。
 - ClinicalTrials.gov API（https://clinicaltrials.gov/data-api/api）
 - 用途：区分临床试验/注册/上市状态，三者不可相互替代。
 
