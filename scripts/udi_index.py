@@ -100,6 +100,7 @@ def _iter_xml(zf: zipfile.ZipFile):
 
 
 def build(out: Path, packs: list[str], timeout: int) -> int:
+    out.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(out)
     con.executescript(_SCHEMA)
     total = 0
@@ -140,15 +141,18 @@ def build(out: Path, packs: list[str], timeout: int) -> int:
 
 
 def query(index: Path, term: str, limit: int) -> int:
+    if not term.strip():
+        raise SystemExit("查询词为空")
     if not index.exists():
         raise SystemExit(f"索引不存在：{index}，先运行 build")
     con = sqlite3.connect(index)
     con.row_factory = sqlite3.Row
     like = f"%{term}%"
     rows = con.execute(
-        "SELECT * FROM devices WHERE name LIKE ? OR trade LIKE ? OR descr LIKE ? OR registrant LIKE ? "
+        "SELECT * FROM devices WHERE name LIKE ? OR trade LIKE ? OR descr LIKE ? "
+        "OR registrant LIKE ? OR cert LIKE ? "
         "ORDER BY pubdate DESC, udi LIMIT ?",
-        (like, like, like, like, limit)).fetchall()
+        (like, like, like, like, like, limit)).fetchall()
     con.close()
     for r in rows:
         print(f"- {r['name']} | {r['trade']} | {r['spec']} | {r['registrant']} | 证号 {r['cert']} | {r['pubdate']}")

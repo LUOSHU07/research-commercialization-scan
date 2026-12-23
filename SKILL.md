@@ -31,7 +31,7 @@ description: 将论文 PDF、DOI 或全文转化为可追溯的科研成果转�
 
 - A 论文技术指纹 —— 结构见 `assets/report-template.md` 第 1 节（G1）
 - B 多通道查询生成 —— 原理/功能/应用/替代品/作者-发明人，非仅标题
-- C 高召回候选检索 —— 数据源优先级见 `references/source-registry.md`（G2）
+- C 高召回候选检索 —— 数据源优先级见 `references/source-registry.md`（G2）；中国医疗器械在售状态优先用本地 UDI 索引（`udi_index.py query`），未建索引则退回 NMPA 网页检索
 - D 事实核验与关系分类 —— 见 `references/evidence-rules.md`
 - E 可比性与优势判断 —— 见 `references/evidence-rules.md`（G3）
 - F 成熟度与价值机制 —— 结构见 `assets/report-template.md` 第 4 节
