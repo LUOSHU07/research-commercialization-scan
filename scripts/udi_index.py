@@ -9,8 +9,12 @@ RSS 源：https://udi.nmpa.gov.cn/rss/download.html?files={full,daily,weekly,mon
 用法：
   python udi_index.py build --out udi.sqlite --packs monthly
       下载指定类别官方包，解析 XML，追加进 SQLite（按 UDI-DI + 发布日期去重）。
+      数据包默认缓存在 <out>.cache/，分片进度记在 _progress 表，中断后重跑自动跳过已完成分片。
   python udi_index.py query --index udi.sqlite --term 敷料 [--limit 20]
-      产品名称/商品名/描述/注册人 子串匹配，按发布日期倒序输出中国在售器械。
+      产品名称/商品名/描述/注册人/证号 子串匹配，按发布日期倒序输出中国在售器械。
+
+规模参考（实测）：monthly ≈ 10MB / 28 万条 / 1–2 分钟；full ≈ 348MB / 661 万条 / 约 8GB 磁盘、30–40 分钟。
+增量包只含近期记录，未命中不等于不在售；穷尽查证请用 full 或回退 NMPA 网页。
 
 字段（XML 标签 → 含义）：
   cpmctymc 产品名称/通用名称；spmc 商品名称；ggxh 规格型号；cpms 产品描述；
@@ -70,8 +74,9 @@ def _download_urls(pack: str) -> list[str]:
 
 
 def _sanitize(data: bytes) -> bytes:
-    """官方 XML 偶发非法 token（裸 &、控制字符），清洗后再解析。"""
+    """官方 XML 偶发非法 token（裸 &、控制字符、U+FFFE/FFFF 非字符），清洗后再解析。"""
     data = re.sub(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]", b"", data)
+    data = data.replace(b"\xef\xbf\xbe", b"").replace(b"\xef\xbf\xbf", b"")
     data = re.sub(rb"&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)", b"&amp;", data)
     return data
 
@@ -88,21 +93,45 @@ def _parse_devices(xml_bytes: bytes):
             yield rec
 
 
-def _iter_xml(zf: zipfile.ZipFile):
-    """递归展开（官方月/周包 = 内层日包.zip + XML）。"""
+def _iter_xml(zf: zipfile.ZipFile, prefix: str = ""):
+    """递归展开（官方月/周包 = 内层日包.zip + XML），产出 (分片名, 字节)。"""
     for name in zf.namelist():
+        full = f"{prefix}{name}"
         low = name.lower()
         if low.endswith(".xml"):
-            yield zf.read(name)
+            yield full, zf.read(name)
         elif low.endswith(".zip"):
             inner = zipfile.ZipFile(io.BytesIO(zf.read(name)))
-            yield from _iter_xml(inner)
+            yield from _iter_xml(inner, prefix=f"{full}!/")
 
 
-def build(out: Path, packs: list[str], timeout: int) -> int:
+def _fetch_pack(url: str, cache_dir: Path, timeout: int) -> bytes:
+    """下载并缓存数据包（同一 URL 已缓存则复用，中断后可续跑）。"""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    key = re.sub(r"[^A-Za-z0-9]+", "", url)[-48:]
+    path = cache_dir / f"{key}.zip"
+    if path.exists() and path.stat().st_size > 1024:
+        print(f"[cache] 复用已下载包 {path.name}（{path.stat().st_size/1e6:.2f} MB）")
+        return path.read_bytes()
+    raw = _get(url, timeout)
+    path.write_bytes(raw)
+    print(f"[cache] 已缓存 {path.name}（{len(raw)/1e6:.2f} MB）")
+    return raw
+
+
+def build(out: Path, packs: list[str], timeout: int, cache_dir: Path | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
+    cache_dir = cache_dir or out.parent / f"{out.stem}.cache"
     con = sqlite3.connect(out)
     con.executescript(_SCHEMA)
+    # 批量导入调优：关闭逐条落盘，内存日志
+    con.execute("PRAGMA synchronous=OFF")
+    con.execute("PRAGMA journal_mode=MEMORY")
+    con.execute("PRAGMA temp_store=MEMORY")
+    con.execute("CREATE TABLE IF NOT EXISTS _progress (part TEXT PRIMARY KEY)")
+    done = {r[0] for r in con.execute("SELECT part FROM _progress")}
+    if done:
+        print(f"[resume] 已完成 {len(done)} 个分片，跳过", flush=True)
     total = 0
     for pack in packs:
         urls = _download_urls(pack)
@@ -111,11 +140,12 @@ def build(out: Path, packs: list[str], timeout: int) -> int:
             continue
         # 只取最新一个文件（全量/月/周/日的第一条即最新）
         url = urls[0]
-        print(f"[{pack}] 下载 {url[:100]}...")
-        raw = _get(url, timeout)
-        print(f"[{pack}] {len(raw)/1e6:.2f} MB，解析 XML...")
+        print(f"[{pack}] 下载 {url[:100]}...", flush=True)
+        raw = _fetch_pack(url, cache_dir, timeout)
+        print(f"[{pack}] {len(raw)/1e6:.2f} MB，解析 XML...", flush=True)
         z = zipfile.ZipFile(io.BytesIO(raw))
         n = 0
+        parts = 0
         batch: list[tuple] = []
 
         def flush() -> None:
@@ -126,17 +156,25 @@ def build(out: Path, packs: list[str], timeout: int) -> int:
                 n += len(batch)
                 batch.clear()
 
-        for xml_bytes in _iter_xml(z):
+        for part, xml_bytes in _iter_xml(z):
+            if part in done:
+                continue
             for rec in _parse_devices(xml_bytes):
                 batch.append(tuple(rec[c] for c in _COLS))
-                if len(batch) >= 10000:
+                if len(batch) >= 20000:
                     flush()
-        flush()
-        con.commit()
+            flush()
+            con.execute("INSERT OR IGNORE INTO _progress VALUES (?)", (part,))
+            con.commit()
+            done.add(part)
+            parts += 1
+            if parts % 25 == 0:
+                print(f"[{pack}] ...分片 {parts}，累计 {n} 条", flush=True)
         total += n
-        print(f"[{pack}] 新增 {n} 条（累计 {total}）")
+        print(f"[{pack}] 新增 {n} 条（分片 {parts}，累计 {total}）", flush=True)
+    allrows = con.execute("SELECT COUNT(*) FROM devices").fetchone()[0]
     con.close()
-    print(f"索引已写：{out}（共 {total} 条）")
+    print(f"索引已写：{out}（库内共 {allrows} 条，本次新增 {total} 条）")
     return 0
 
 
@@ -168,13 +206,14 @@ def main(argv: list[str]) -> int:
     b.add_argument("--packs", nargs="+", choices=["full", "monthly", "weekly", "daily"],
                    default=["monthly"], help="full=全量 331MB；monthly/weekly/daily=增量")
     b.add_argument("--timeout", type=int, default=600)
+    b.add_argument("--cache", type=Path, default=None, help="数据包缓存目录（默认 <out>.cache）")
     q = sub.add_parser("query", help="按关键词查中国在售器械")
     q.add_argument("--index", type=Path, required=True)
     q.add_argument("--term", required=True)
     q.add_argument("--limit", type=int, default=20)
     a = ap.parse_args(argv)
     if a.cmd == "build":
-        return build(a.out, a.packs, a.timeout)
+        return build(a.out, a.packs, a.timeout, a.cache)
     return query(a.index, a.term, a.limit)
 
 

@@ -30,7 +30,7 @@
 
 ## 生物医药/器械
 
-- **NMPA UDI 本地索引（中国器械在售状态首选，免密钥、权威）**：先 `scripts/udi_index.py build --out udi.sqlite --packs full` 建库（一次性，约 15–20 分钟；月/周/日增量同理），再 `udi_index.py query --index udi.sqlite --term 敷料` 直接返回产品名 + 注册证号（国械注准/国械注进）+ 注册人。未建索引时退回 NMPA 数据查询网页。
+- **NMPA UDI 本地索引（中国器械在售状态首选，免密钥、权威）**：`scripts/udi_index.py build --out udi.sqlite --packs monthly`（约 10MB / 28 万条，1–2 分钟）建库，再 `query --index udi.sqlite --term 敷料` 返回产品名 + 注册证号（国械注准/国械注进）+ 注册人。全量包 348MB / 661 万条，约需 8GB 磁盘与 30–40 分钟，仅在需要穷尽历史证号时使用（支持缓存续跑：`<out>.cache/` + 分片检查点）。增量包只覆盖近期新增记录，**未命中不等于不在售**，查证「某证号是否在售」须用全量或回退 NMPA 网页。
 - NMPA 数据查询（https://www.nmpa.gov.cn/datasearch/search-result.html）
 - ClinicalTrials.gov API（https://clinicaltrials.gov/data-api/api）
 - 用途：区分临床试验/注册/上市状态，三者不可相互替代；注册证号是「已注册上市」的硬证据，聚合网站转述不作为第一手来源。
