@@ -15,10 +15,17 @@
       或改用 Espacenet OPS（需 key）／人工补充公开号。
 
 用法:
-    python build_gold.py --papers in.json --out gold.json
-    in.json = {"papers": [{"id": "...", "doi": "...", "device_term": "可选，openFDA 检索词",
+    python build_gold.py --papers in.json --out gold.json [--udi udi.sqlite]
+    in.json = {"papers": [{"id": "...", "doi": "...",
+                           "device_terms": ["可选", "openFDA 检索词", "可为多词"],
+                           "udi_terms": ["可选", "NMPA UDI 中文检索词", "可为多词"],
                            "product_code": "可选，openFDA 三级产品码（如 FRO=藻酸盐伤口敷料）",
-                           "device_limit": 15, "timeout": 30}]}
+                           "device_limit": 15, "udi_limit": 15, "timeout": 30}]}
+
+定域纪律（重要）: 检索词必须与论文方向对齐，用方向相关的多词并集
+（如「水凝胶敷料 + 藻酸盐 + 米诺环素」），而不是单一材料词（如只查「藻酸盐」）。
+单一窄词会把 Recall 压成下界，并混入相邻产品类（藻酸盐敷料 vs 牙科藻酸盐印模材料）。
+单数字段 device_term/udi_term 仍兼容（视作单元素列表）。
 
 输出 gold.json 直接兼容 benchmark/gold-labels.schema.json，供 eval_benchmark.py 读取。
 退出码: 0 正常；1 数据/解析/网络错误；2 用法错误。仅标准库。
@@ -208,22 +215,28 @@ def main(argv: list[str]) -> int:
                     print(f"   paper（OpenAlex）：{title[:60]}")
             except SystemExit as exc:
                 print(f"   [OpenAlex 失败] {exc}")
-        term = p.get("device_term")
-        if term:
+        terms = p.get("device_terms") or p.get("device_term")
+        if isinstance(terms, str):
+            terms = [terms]
+        if terms:
             limit = int(p.get("device_limit", 15))
             pcode = p.get("product_code") or ""
-            try:
-                gold += _openfda_products(term, limit, timeout, pcode)
-                print(f"   product（openFDA 510(k)，term={term}，limit={limit}，product_code={pcode or '不限'}）：已加入")
-            except SystemExit as exc:
-                print(f"   [跳过 openFDA] {exc}")
-        udi_term = p.get("udi_term")
-        if udi_term and udi_db:
-            try:
-                gold += _udi_products(udi_term, udi_db, int(p.get("udi_limit", 15)))
-                print(f"   product（NMPA UDI，term={udi_term}，limit={p.get('udi_limit', 15)}）：已加入")
-            except (OSError, sqlite3.Error, KeyError) as exc:
-                print(f"   [跳过 UDI] {exc}")
+            for term in terms:
+                try:
+                    gold += _openfda_products(term, limit, timeout, pcode)
+                    print(f"   product（openFDA 510(k)，term={term}，limit={limit}，product_code={pcode or '不限'}）：已加入")
+                except SystemExit as exc:
+                    print(f"   [跳过 openFDA {term}] {exc}")
+        udi_terms = p.get("udi_terms") or p.get("udi_term")
+        if isinstance(udi_terms, str):
+            udi_terms = [udi_terms]
+        if udi_terms and udi_db:
+            for term in udi_terms:
+                try:
+                    gold += _udi_products(term, udi_db, int(p.get("udi_limit", 15)))
+                    print(f"   product（NMPA UDI，term={term}，limit={p.get('udi_limit', 15)}）：已加入")
+                except (OSError, sqlite3.Error, KeyError) as exc:
+                    print(f"   [跳过 UDI {term}] {exc}")
         gold_papers.append({"id": pid, "title": p.get("title", ""), "doi": doi,
                             "gold": gold, "source": "build_gold.py（结构化库自动生成）"})
 
