@@ -2,6 +2,8 @@
 
 本指南用于建立科研成果转化扫描的专家金标准，供 `scripts/eval_benchmark.py` 计算 Precision / Recall / F1。标注质量决定基准可信度，须遵守独立性纪律。
 
+> **执行层面（招募谁、抽多少篇、双标注怎么算一致性、怎么裁定、预算）见 `benchmark/annotation-plan.md`；双标注一致性（人类上限）计算用 `scripts/agreement.py`。** 本指南只管「每条怎么标」。
+
 ## 1 独立性与盲法
 
 - 标注者在查看技能产出的 `evidence.jsonl` / `report.md` **之前**完成标注；不得用技能输出反推金标准。
