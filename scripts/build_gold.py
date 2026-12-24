@@ -6,21 +6,25 @@
     - openFDA    510(k) 按 device_name 检索     => product 金标准（美国在售医疗器械）
     - NMPA UDI  本地索引（scripts/udi_index.py）=> product 金标准（中国在售器械，官方公开免密钥）
     - OpenAlex   works/doi:{doi}                => paper/competitor 金标准（引用/相关工作）
+    - EPO OPS    published-data/search（CQL）    => patent 金标准（需免费注册的 key，见下）
 
 独立性边界（诚实声明）:
     - 数据源与技能的网页搜索通道解耦、可复现、可审计；但不等于「人类专家判断相关性」。
     - 检索词（device_term）与入选规则仍包含人为主观性，正式基准应由专家先定域再跑脚本。
-    - 专利通道未实现：推荐键值源为 USPTO PatentsView（api.patentsview.org，免密钥），
-      本开发环境对其 TLS 握手失败，故未接入验证；可用环境请按 PatentsView 查询语法补充，
-      或改用 Espacenet OPS（需 key）／人工补充公开号。
+    - 专利通道需 key：EPO OPS（ops.epo.org，免费注册，4 GB/周）或 USPTO ODP（api.uspto.gov，
+      需 USPTO.gov 账户 + ID.me 验证 + MFA）。本环境无 key，故该通道的联网环节未验证；
+      设置环境变量 EPO_OPS_KEY / EPO_OPS_SECRET 后自动启用，未设置则跳过并提示。
+      无 key 的替代路径：人工核对公开号后写入 gold.json（schema 已支持 patent 类型）。
 
 用法:
     python build_gold.py --papers in.json --out gold.json [--udi udi.sqlite]
     in.json = {"papers": [{"id": "...", "doi": "...",
                            "device_terms": ["可选", "openFDA 检索词", "可为多词"],
                            "udi_terms": ["可选", "NMPA UDI 中文检索词", "可为多词"],
+                           "patent_terms": ["可选", "EPO OPS 标题检索词"],
                            "product_code": "可选，openFDA 三级产品码（如 FRO=藻酸盐伤口敷料）",
-                           "device_limit": 15, "udi_limit": 15, "timeout": 30}]}
+                           "device_limit": 15, "udi_limit": 15, "patent_limit": 10,
+                           "timeout": 30}]}
 
 定域纪律（重要）: 检索词必须与论文方向对齐，用方向相关的多词并集
 （如「水凝胶敷料 + 藻酸盐 + 米诺环素」），而不是单一材料词（如只查「藻酸盐」）。
@@ -151,6 +155,142 @@ def _openalex_title(doi: str, timeout: int) -> str:
     return w.get("title") or ""
 
 
+# ------------------------------------------------------------------ EPO OPS 专利通道
+
+_OPS_TOKEN: dict = {}
+
+
+def _ops_token(key: str, secret: str, timeout: int) -> str:
+    """OAuth client_credentials → access token（缓存 20 分钟，OPS token 有效期 20 分钟）。"""
+    import base64
+    now = time.time()
+    if _OPS_TOKEN.get("token") and now - _OPS_TOKEN.get("ts", 0) < 1100:
+        return _OPS_TOKEN["token"]
+    basic = base64.b64encode(f"{key}:{secret}".encode()).decode()
+    req = urllib.request.Request(
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        data=b"grant_type=client_credentials",
+        headers={**UA, "Authorization": f"Basic {basic}",
+                 "Content-Type": "application/x-www-form-urlencoded"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception as exc:
+        raise SystemExit(f"OPS 取 token 失败：{type(exc).__name__}: {exc}")
+    token = data.get("access_token") or ""
+    if not token:
+        raise SystemExit("OPS 未返回 access_token（检查 key/secret 是否有效）")
+    _OPS_TOKEN.update(token=token, ts=now)
+    return token
+
+
+def _txt(v, _depth: int = 0) -> str:
+    """OPS JSON 值可能是 {"$": "..."}、字符串或嵌套/列表，统一递归取字符串。"""
+    if _depth > 4:
+        return ""
+    if isinstance(v, str):
+        return v.strip()
+    if isinstance(v, dict):
+        if "$" in v:
+            return str(v["$"]).strip()
+        for k, sub in v.items():
+            if k.startswith("@"):
+                continue
+            s = _txt(sub, _depth + 1)
+            if s:
+                return s
+        return ""
+    if isinstance(v, list):
+        for it in v:
+            s = _txt(it, _depth + 1)
+            if s:
+                return s
+    return ""
+
+
+def _parse_ops_search(data) -> list[dict]:
+    """从 OPS search JSON 中防御性抽取 exchange-document → patent 金标准条目。"""
+    docs: list[dict] = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            if "bibliographic-data" in o:
+                docs.append(o)
+                return
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(data)
+    out, seen = [], set()
+    for d in docs:
+        bd = d.get("bibliographic-data") or {}
+        pub = ""
+        pref = bd.get("publication-reference") or {}
+        ids = pref.get("document-id") or []
+        if isinstance(ids, dict):
+            ids = [ids]
+        for ident in ids:
+            if not isinstance(ident, dict):
+                continue
+            country = _txt(ident.get("country"))
+            num = _txt(ident.get("doc-number"))
+            kind = _txt(ident.get("kind"))
+            if country and num:
+                pub = f"{country}{num}{kind}"
+                break
+        if not pub or pub in seen:
+            continue
+        seen.add(pub)
+        title = _txt(bd.get("invention-title"))
+        applicants = []
+        parties = bd.get("parties") or {}
+        app = parties.get("applicants") or {}
+        alist = app.get("applicant") if isinstance(app, dict) else None
+        if isinstance(alist, dict):
+            alist = [alist]
+        for a in alist or []:
+            name = _txt((a or {}).get("applicant-name"))
+            if name:
+                applicants.append(name)
+        labels = [x for x in [title] + applicants if x]
+        if not labels:
+            continue
+        out.append({
+            "type": "patent",
+            "key": pub,
+            "labels": labels,
+            "notes": f"EPO OPS 检索（{title[:60]}）",
+        })
+    return out
+
+
+def _epo_patents(term: str, limit: int, timeout: int) -> list[dict]:
+    """EPO OPS 标题检索 → 专利金标准。需环境变量 EPO_OPS_KEY / EPO_OPS_SECRET（免费注册）。"""
+    import os
+    key = os.environ.get("EPO_OPS_KEY", "")
+    secret = os.environ.get("EPO_OPS_SECRET", "")
+    if not key or not secret:
+        raise SystemExit(
+            "未设置 EPO_OPS_KEY / EPO_OPS_SECRET（免费注册："
+            "https://www.epo.org/en/searching-for-patents/data/web-services/ops）；"
+            "或改用人工核对公开号写入 gold.json")
+    token = _ops_token(key, secret, timeout)
+    q = urllib.parse.quote(f'ti="{term}"')
+    url = f"https://ops.epo.org/3.2/rest-services/published-data/search?q={q}&Range=1-{limit}"
+    req = urllib.request.Request(url, headers={**UA, "Authorization": f"Bearer {token}",
+                                               "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception as exc:
+        raise SystemExit(f"OPS 检索失败（term={term}）：{type(exc).__name__}: {exc}")
+    return _parse_ops_search(data)
+
+
 def _parse_args(argv: list[str]) -> tuple[Path, Path, str]:
     papers = out = None
     udi = ""
@@ -237,6 +377,18 @@ def main(argv: list[str]) -> int:
                     print(f"   product（NMPA UDI，term={term}，limit={p.get('udi_limit', 15)}）：已加入")
                 except (OSError, sqlite3.Error, KeyError) as exc:
                     print(f"   [跳过 UDI {term}] {exc}")
+        patent_terms = p.get("patent_terms") or p.get("patent_term")
+        if isinstance(patent_terms, str):
+            patent_terms = [patent_terms]
+        if patent_terms:
+            plimit = int(p.get("patent_limit", 10))
+            for term in patent_terms:
+                try:
+                    got = _epo_patents(term, plimit, timeout)
+                    gold += got
+                    print(f"   patent（EPO OPS，term={term}，Range=1-{plimit}）：{len(got)} 条")
+                except SystemExit as exc:
+                    print(f"   [跳过 OPS 专利 {term}] {exc}")
         gold_papers.append({"id": pid, "title": p.get("title", ""), "doi": doi,
                             "gold": gold, "source": "build_gold.py（结构化库自动生成）"})
 

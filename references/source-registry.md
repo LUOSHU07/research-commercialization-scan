@@ -15,8 +15,9 @@
 
 ## 国际专利
 
-- EPO Open Patent Services（https://www.epo.org/en/searching-for-patents/data/web-services/ops）
-- 用途：专利家族、书目与文本补充；按账户与配额运行。
+- EPO Open Patent Services（https://www.epo.org/en/searching-for-patents/data/web-services/ops）：注册后免费用量 4 GB/周（OAuth）；`build_gold.py` 的专利通道读 `EPO_OPS_KEY`/`EPO_OPS_SECRET` 后启用（`patent_terms`）。
+- USPTO Open Data Portal（https://data.uspto.gov）：API 需 USPTO.gov 账户 + ID.me 验证 + MFA，供美国申请/授权数据。
+- 用途：专利家族、书目与文本补充；按账户与配额运行。本机无 key 时均不可用（PatentsView 旧 API 已退役、Google Patents/Espacenet 网页反爬）。
 
 ## 商标市场信号
 
