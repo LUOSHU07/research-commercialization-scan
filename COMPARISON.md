@@ -62,7 +62,8 @@
 ## 5. 实测证据
 
 - 端到端跑通多篇真实论文（钙钛矿叠层、CRISPR 碱基编辑递送、SMCC 创面水凝胶、普鲁士蓝钠电、GaN HEMT、MXene），三产物（report/evidence/search-log）+ 校验器 exit 0。
-- 自动化测试：静态完整性、能力矩阵、评测脚本边界 29 项（eval_retrieval/eval_benchmark/agreement/build_gold/udi_index）、确定性、四案例合规、发布一致性；全量 0 失败。
+- 自动化测试：静态完整性、能力矩阵、评测脚本边界 35 项（eval_retrieval/eval_benchmark/agreement/build_gold/udi_index/content_review）、确定性、四案例合规、发布一致性；全量 0 失败。
+- 评分与一致性：`agreement.py`（双标注实体级 F1）与 `content_review.py`（六维双盲评分 + 二次加权 κ）使「人类上限」与「内容质量」都可量化。
 - `validate_ledger.py` 23 个回归测试（缺字段/枚举/重复 claim/空文件/坏 JSON/BOM/编码等）。
 - 实体级评测 `eval_benchmark.py`：六类实体 P/R/F1、检索侧按去重实体计 Precision、宏平均仅计已标注类型；`funding` 拆分为论文资助/资金计划/投资三类。
 - 独立结构化金标准 `build_gold.py`（Crossref/DataCite 资助、openFDA 美国器械、NMPA UDI 中国器械、OpenAlex）：SMCC 案例论文资助通道 Recall 1.0（4/4，与 Crossref 逐条吻合）；产品通道中国 6/6、美国 1/8（定域错配），照出市场区域与定域口径差异。

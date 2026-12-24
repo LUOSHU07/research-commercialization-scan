@@ -15,7 +15,7 @@
 - 投资来源：有证据候选比例、匹配理由可追溯率、过期资助通知率；
 - 端到端：专家评分、重大事实错误数、人工复核耗时、相对人工基线节约时间。
 
-实体级 Precision/Recall/F1 用 `scripts/eval_benchmark.py` 计算（`--gold` 金标准 + `--ledger` 技能产出的 evidence.jsonl；检索侧按去重实体计）；金标准字段与标注纪律见 `benchmark/gold-labels.schema.json` 与 `benchmark/annotation-guide.md`。
+实体级 Precision/Recall/F1 用 `scripts/eval_benchmark.py` 计算（`--gold` 金标准 + `--ledger` 技能产出的 evidence.jsonl；检索侧按去重实体计；另单独报告 `must_find=true` 子集 Recall）；金标准字段与标注纪律见 `benchmark/gold-labels.schema.json` 与 `benchmark/annotation-guide.md`。
 
 金标准两条互补来源（见 `benchmark/annotation-plan.md`）：
 
@@ -37,7 +37,7 @@
 
 - 每维度 4 分满分，总分 24；<18 判为不合格需返工；任一维度 0 分即不合格。
 - 评审记录：案例 ID、评审人、评分、扣分理由、被改写的具体句；分歧双评审复核。
-- 评分记录与汇总用 `scripts/content_review.py`（JSONL 输入 → 每案例总分/判定/维度均值/评审间分歧与一致率；记录格式见 `benchmark/content-review-sheet.md`）。
+- 评分记录与汇总用 `scripts/content_review.py`（JSONL 输入 → 每案例总分/判定/维度均值/评审间分歧，以及完全一致率、±1 一致率与二次加权 κ；记录格式见 `benchmark/content-review-sheet.md`）。
 - 关键阈值（首版工程门槛，非文献已证明）：关键事实来源可追溯率 100%、无依据数值 0、可比性判断准确率 ≥90%、专家种子 Recall@50 ≥85%。
 
 ## 首版工程门槛

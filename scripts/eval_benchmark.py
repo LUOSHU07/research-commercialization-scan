@@ -226,6 +226,8 @@ def main(argv: list[str]) -> int:
 
     per_type = {t: {"gold": 0, "retrieved": 0, "gold_matched": 0, "retrieved_correct": 0}
                 for t in ENTITY_TYPES}
+    # must_find=true 的核心必检子集（标注指南：false 为加分项）
+    must = {t: {"gold": 0, "matched": 0} for t in ENTITY_TYPES}
     for paper in papers:
         pid = paper.get("id", "?")
         gold_list = [g for g in paper.get("gold", []) if g.get("type") in ENTITY_TYPES]
@@ -233,11 +235,16 @@ def main(argv: list[str]) -> int:
         for g in gold_list:
             t = g["type"]
             per_type[t]["gold"] += 1
-            if gold_found(g, distinct_by_type[t]):
+            hit = gold_found(g, distinct_by_type[t])
+            if hit:
                 per_type[t]["gold_matched"] += 1
                 print(f"   [命中] {t}: {g.get('key')}")
             else:
                 print(f"   [漏检] {t}: {g.get('key')}")
+            if g.get("must_find") is True:
+                must[t]["gold"] += 1
+                if hit:
+                    must[t]["matched"] += 1
 
     # 每个去重后的检索实体，是否命中任一 gold（Precision 分母 = 去重实体）
     for t in ENTITY_TYPES:
@@ -280,6 +287,13 @@ def main(argv: list[str]) -> int:
           f"（仅统计已标注类型 gold>0；未标注类型：{', '.join(unannotated) or '无'}）")
     print(f"微平均  P={micro_p:.3f}  R={micro_r:.3f}  F1={micro_f1:.3f}  "
           f"(命中gold={micro_matched}, 正确retrieved={micro_correct}, gold={micro_gold}, retrieved={micro_retr})")
+    m_gold = sum(v["gold"] for v in must.values())
+    m_match = sum(v["matched"] for v in must.values())
+    if m_gold:
+        print(f"核心必检（must_find=true）  Recall={m_match / m_gold:.3f}  "
+              f"(命中 {m_match}/{m_gold}；其余 gold 视为加分项)")
+    else:
+        print("核心必检（must_find=true）：本 gold 未标注 must_find=true，跳过")
     return 0
 
 

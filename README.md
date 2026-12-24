@@ -52,10 +52,10 @@
 
 - `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试（含可选枚举字段 null 拒绝）。
 - `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3，作者定义种子，**非专家金标准**）。
-- `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/论文资助/资金计划/投资）计算 Precision/Recall/F1（检索侧按去重实体计），直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
+- `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/论文资助/资金计划/投资）计算 Precision/Recall/F1（检索侧按去重实体计），并单独报告 `must_find=true` 子集 Recall，直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
 - `scripts/build_gold.py`：从 Crossref / DataCite / openFDA(510(k)) / NMPA UDI / OpenAlex 免密钥确定性生成**独立于技能检索通道的结构化金标准**；专利通道走 EPO OPS（需免费 key，设 `EPO_OPS_KEY`/`EPO_OPS_SECRET` 后启用，未设则跳过）。解决「金标准来自技能自身输出」的循环（见 `benchmark/annotation-plan.md` 互补路径）。
 - `scripts/agreement.py`：双标注一致性（实体级 F1＝人类上限）+ 分歧清单，供第三位专家裁定。
-- `scripts/content_review.py`：报告内容质量六维双盲评分汇总（0–4 分/维、<18 不合格、任一维 0 分不合格；输出评审间分歧与一致率）；记录格式见 `benchmark/content-review-sheet.md`。
+- `scripts/content_review.py`：报告内容质量六维双盲评分汇总（0–4 分/维、<18 不合格、任一维 0 分不合格；输出评审间分歧、完全一致率/±1 一致率与二次加权 κ）；记录格式见 `benchmark/content-review-sheet.md`。
 - 内容质量评审量表：`references/evaluation.md`（六维 0–4 分，专家双盲评分）。
 - 候选论文种子池：`benchmark/candidate-pool.json`（9 篇、跨 5 领域，降低 30–50 篇专家基准的选篇成本）。
 

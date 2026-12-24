@@ -45,7 +45,7 @@
                 },
                 "must_find": {
                   "type": "boolean",
-                  "description": "true=核心必检对象；false=加分项。当前脚本把所有 gold 等权处理，must_find 仅作标注提示"
+                  "description": "true=核心必检对象；false=加分项。主指标把所有 gold 等权；eval_benchmark 另单独报告 must_find=true 子集的 Recall"
                 },
                 "notes": {"type": "string"}
               }

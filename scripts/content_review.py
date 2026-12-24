@@ -29,6 +29,66 @@ MAX_TOTAL = 4 * len(DIMENSIONS)  # 24
 PASS_TOTAL = 18
 
 
+def _qwk(a: list[int], b: list[int]) -> float | None:
+    """两评审的二次加权 κ（ordinal 0–4）。全部相同=1.0；无法定义返回 None。"""
+    n = len(a)
+    if n == 0:
+        return None
+    k = 5
+    O = [[0] * k for _ in range(k)]
+    for x, y in zip(a, b):
+        O[x][y] += 1
+    row = [sum(O[i]) for i in range(k)]
+    col = [sum(O[i][j] for i in range(k)) for j in range(k)]
+    num = den = 0.0
+    for i in range(k):
+        for j in range(k):
+            w = (i - j) ** 2
+            num += w * O[i][j]
+            den += w * row[i] * col[j] / n
+    if den == 0:
+        return 1.0 if num == 0 else None
+    return 1 - num / den
+
+
+def _pairwise_kappa(records: list[dict]) -> dict:
+    """跨（案例×维度）计算两两评审的二次加权 κ，返回总体与分维度均值。
+
+    单个案例单维度只有 1 个评分，κ 无意义；故按评审对合并所有共同评分的
+    （案例×维度）项目计算。分维度 κ 仅在该维度共同案例数 ≥2 时给出。
+    """
+    by_rev: dict[str, dict[str, dict]] = {}
+    for r in records:
+        by_rev.setdefault(r["reviewer"], {})[r["case_id"]] = r["scores"]
+    revs = sorted(by_rev)
+    overall_vals: list[float] = []
+    dim_vals: dict[str, list[float]] = {d: [] for d in DIMENSIONS}
+    for i in range(len(revs)):
+        for j in range(i + 1, len(revs)):
+            A, B = by_rev[revs[i]], by_rev[revs[j]]
+            shared = sorted(set(A) & set(B))
+            if not shared:
+                continue
+            a: list[int] = []
+            b: list[int] = []
+            for cid in shared:
+                for d in DIMENSIONS:
+                    a.append(A[cid][d])
+                    b.append(B[cid][d])
+            k = _qwk(a, b)
+            if k is not None:
+                overall_vals.append(k)
+            for d in DIMENSIONS:
+                if len(shared) >= 2:
+                    kd = _qwk([A[c][d] for c in shared], [B[c][d] for c in shared])
+                    if kd is not None:
+                        dim_vals[d].append(kd)
+    return {
+        "overall": round(sum(overall_vals) / len(overall_vals), 3) if overall_vals else None,
+        "by_dimension": {d: (round(sum(v) / len(v), 3) if v else None) for d, v in dim_vals.items()},
+    }
+
+
 def _usage(msg: str = "") -> int:
     print(__doc__.splitlines()[0], file=sys.stderr)
     print("用法：python content_review.py --reviews reviews.jsonl [--out summary.md]", file=sys.stderr)
@@ -137,6 +197,7 @@ def _summarize(records: list[dict]) -> dict:
                 within1 += 1
 
     all_totals = [c["mean_total"] for c in out_cases.values()]
+    kap = _pairwise_kappa(records)
     overall = {
         "n_cases": len(out_cases),
         "n_reviews": len(records),
@@ -145,6 +206,7 @@ def _summarize(records: list[dict]) -> dict:
         "exact_agreement": round(exact / total, 3) if total else None,
         "within1_agreement": round(within1 / total, 3) if total else None,
         "n_paired_cases": sum(1 for c in out_cases.values() if c["n_reviewers"] >= 2),
+        "kappa": kap,
     }
     return {"cases": out_cases, "overall": overall}
 
@@ -154,8 +216,10 @@ def _render(summary: dict) -> str:
     lines = ["# 内容质量评分汇总", "",
              f"- 案例数：{o['n_cases']}；评分记录：{o['n_reviews']}；双评审案例：{o['n_paired_cases']}",
              f"- 平均总分：{o['mean_total']} / {MAX_TOTAL}；通过率：{o['pass_rate']}",
-             f"- 评审间完全一致率：{o['exact_agreement']}；±1 一致率：{o['within1_agreement']}", "",
-             "| 案例 | 评审 | 各评审总分 | 平均总分 | 判定 |", "|---|---|---|---|---|"]
+             f"- 评审间完全一致率：{o['exact_agreement']}；±1 一致率：{o['within1_agreement']}",
+             f"- 二次加权 κ：总体={o['kappa']['overall']}"]
+    lines += [f"  - {d}：{o['kappa']['by_dimension'][d]}" for d in DIMENSIONS]
+    lines += ["", "| 案例 | 评审 | 各评审总分 | 平均总分 | 判定 |", "|---|---|---|---|---|"]
     for cid, c in summary["cases"].items():
         totals = "，".join(f"{k}={v}" for k, v in c["totals"].items())
         lines.append(f"| {cid} | {c['n_reviewers']} | {totals} | {c['mean_total']} | "
