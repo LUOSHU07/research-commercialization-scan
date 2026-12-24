@@ -1,0 +1,25 @@
+{
+  "_说明": "专家金标准空白模板（复制后按论文逐篇填写）。字段含义见 gold-labels.schema.json 与 annotation-guide.md。标注期间不要查看技能输出（evidence.jsonl / report.md / search-log.md）；标注完用 scripts/agreement.py（双人）与 scripts/eval_benchmark.py（对技能）汇总。",
+  "papers": [
+    {
+      "id": "P01",
+      "title": "论文标题",
+      "doi": "10.xxxx/xxxxx",
+      "domain": "领域（生物医药/器械 | 软件/AI | 材料/化学 | 半导体/电子 | 小分子药物）",
+      "gold": [
+        {
+          "type": "product",
+          "key": "规范键：产品名 / 专利公开号 / DOI / 基金号 / 计划名 / 机构名",
+          "labels": ["同义名1（中英文、商品名、旧名、子公司名）", "同义名2"],
+          "relationship": "direct_competitor",
+          "status": "on_market",
+          "must_find": true,
+          "notes": "来源 URL 与判定理由（一句话）"
+        }
+      ],
+      "annotator": "标注者姓名",
+      "annotated_at": "YYYY-MM-DD",
+      "skill_seen": false
+    }
+  ]
+}
