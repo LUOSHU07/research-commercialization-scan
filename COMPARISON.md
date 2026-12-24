@@ -69,7 +69,7 @@
 - 独立结构化金标准 `build_gold.py`（Crossref/DataCite 资助、openFDA 美国器械、NMPA UDI 中国器械、OpenAlex）：SMCC 案例论文资助通道 Recall 1.0（4/4，与 Crossref 逐条吻合）；产品通道中国 6/6、美国 1/8（定域错配），照出市场区域与定域口径差异。
 - 口径对比实测（同一台账）：funding P 0.17→1.00（类型拆分）、多词定域使 product precision 0.25→0.50、`HiNa`/`made in China` 误配归零。
 - 双标注一致性 `agreement.py`（实体级 F1＝人类上限）+ 独立专家标注执行计划（见 `benchmark/annotation-plan.md`）。
-- 基准 pilot 宏 Recall 0.867（n=3，作者定义种子，非专家金标准）；30–50 篇专家金标准待建立。
+- 基准 pilot 宏 Recall 0.867（n=3，作者定义种子，非专家金标准）；30–50 篇专家金标准仅在对外声称指标时需要（技能定位为自用初筛，不阻塞使用）。
 
 ## 6. 边界与免责
 
