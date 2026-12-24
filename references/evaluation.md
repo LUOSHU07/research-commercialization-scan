@@ -20,7 +20,7 @@
 金标准两条互补来源（见 `benchmark/annotation-plan.md`）：
 
 - **独立专家标注**：双标注 + `scripts/agreement.py` 算人类上限 F1 + 第三位专家裁定。
-- **结构化金标准**：`scripts/build_gold.py` 从 Crossref/DataCite（资助）、openFDA（美国器械）、NMPA UDI（中国器械，`scripts/udi_index.py` 本地索引，官方公开免密钥下载）、OpenAlex（相关工作）、EPO OPS（专利，需免费 key）确定性生成，独立于技能检索通道，解决「金标准来自技能自身输出」的循环；检索词须与论文方向对齐并可用多词并集（`device_terms`/`udi_terms`/`patent_terms`），单一窄词会把 Recall 压成下界并混入相邻产品类（藻酸盐敷料 vs 牙科藻酸盐印模材料）。专利通道无免密钥源，需注册 EPO OPS（免费 4GB/周）并设置 `EPO_OPS_KEY`/`EPO_OPS_SECRET`。
+- **结构化金标准**：`scripts/build_gold.py` 从 Crossref/DataCite（资助）、openFDA（美国器械）、NMPA UDI（中国器械，`scripts/udi_index.py` 本地索引，官方公开免密钥下载）、OpenAlex（相关工作）、EPO OPS（专利，需免费 key）确定性生成，独立于技能检索通道，解决「金标准来自技能自身输出」的循环；检索词须与论文方向对齐并可用多词并集（`device_terms`/`udi_terms`/`patent_terms`），单一窄词会把 Recall 压成下界并混入相邻产品类（藻酸盐敷料 vs 牙科藻酸盐印模材料）。专利通道无免密钥源，需注册 EPO OPS（免费 4GB/周）并设置 `EPO_OPS_KEY`/`EPO_OPS_SECRET`；无 key 时可用 `patent_numbers` 人工核对公开号补齐（脚本统一转 gold 条目）。
 
 ## 内容质量评审量表（专家双盲评分）
 

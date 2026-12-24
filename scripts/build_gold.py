@@ -14,7 +14,7 @@
     - 专利通道需 key：EPO OPS（ops.epo.org，免费注册，4 GB/周）或 USPTO ODP（api.uspto.gov，
       需 USPTO.gov 账户 + ID.me 验证 + MFA）。本环境无 key，故该通道的联网环节未验证；
       设置环境变量 EPO_OPS_KEY / EPO_OPS_SECRET 后自动启用，未设置则跳过并提示。
-      无 key 的替代路径：人工核对公开号后写入 gold.json（schema 已支持 patent 类型）。
+      无 key 的替代路径：`patent_numbers` 人工核对公开号后写入（仍由脚本统一转 gold 条目）。
 
 用法:
     python build_gold.py --papers in.json --out gold.json [--udi udi.sqlite]
@@ -22,6 +22,7 @@
                            "device_terms": ["可选", "openFDA 检索词", "可为多词"],
                            "udi_terms": ["可选", "NMPA UDI 中文检索词", "可为多词"],
                            "patent_terms": ["可选", "EPO OPS 标题检索词"],
+                           "patent_numbers": ["可选，人工核对过的公开号（无 key 通道）"],
                            "product_code": "可选，openFDA 三级产品码（如 FRO=藻酸盐伤口敷料）",
                            "device_limit": 15, "udi_limit": 15, "patent_limit": 10,
                            "timeout": 30}]}
@@ -291,6 +292,30 @@ def _epo_patents(term: str, limit: int, timeout: int) -> list[dict]:
     return _parse_ops_search(data)
 
 
+def _manual_patents(items) -> list[dict]:
+    """人工核对过的公开号 → patent 金标准（无 key 环境的补充路径）。
+
+    items 元素可为字符串（公开号）或 {"number"/"key": "...", "title": "...", "assignee": "..."}。
+    """
+    out = []
+    for it in items or []:
+        if isinstance(it, str):
+            num, title, assignee = it, "", ""
+        elif isinstance(it, dict):
+            num = str(it.get("number") or it.get("key") or "")
+            title = str(it.get("title") or "")
+            assignee = str(it.get("assignee") or "")
+        else:
+            continue
+        num = num.strip()
+        if not num:
+            continue
+        labels = [x for x in (title, assignee) if x] or [num]
+        out.append({"type": "patent", "key": num, "labels": labels,
+                    "notes": "人工提供公开号（无 key 通道，须标注来源 URL）"})
+    return out
+
+
 def _parse_args(argv: list[str]) -> tuple[Path, Path, str]:
     papers = out = None
     udi = ""
@@ -389,6 +414,11 @@ def main(argv: list[str]) -> int:
                     print(f"   patent（EPO OPS，term={term}，Range=1-{plimit}）：{len(got)} 条")
                 except SystemExit as exc:
                     print(f"   [跳过 OPS 专利 {term}] {exc}")
+        patent_numbers = p.get("patent_numbers")
+        if patent_numbers:
+            got = _manual_patents(patent_numbers)
+            gold += got
+            print(f"   patent（人工公开号）：{len(got)} 条")
         gold_papers.append({"id": pid, "title": p.get("title", ""), "doi": doi,
                             "gold": gold, "source": "build_gold.py（结构化库自动生成）"})
 
