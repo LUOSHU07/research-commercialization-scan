@@ -48,16 +48,33 @@
 
 仓库根目录即技能包：把本仓库克隆或复制到 Agent 技能扫描目录下的 `research-commercialization-scan/` 子目录（如 SciMaster/Codex 的 skills 目录）。新会话中即可触发，例如："用 research-commercialization-scan 分析这篇论文的成果转化和竞品情况"。
 
-## 验证
+## 验证（自用初筛）
 
-- `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试（含可选枚举字段 null 拒绝）。
+自用初筛的最小验证闭环不需要专家标注：
+
+- `scripts/validate_ledger.py`：证据台账校验，仅标准库；23 个回归测试（含可选枚举字段 null 拒绝），每次产出必跑。
+- `scripts/build_gold.py`：从 Crossref / DataCite / openFDA(510(k)) / NMPA UDI / OpenAlex 免密钥确定性生成**结构化金标准**（独立于技能的网页检索通道）；专利通道走 EPO OPS（需免费 key，设 `EPO_OPS_KEY`/`EPO_OPS_SECRET` 后启用，未设则跳过；无 key 可用 `patent_numbers` 人工补号）。实测：论文自报资助 4/4、中国 UDI 产品 6/6。
+- 边界与对抗测试（35 项边界、盲测误配 `HiNa` 从 R=1.00 降到 0.00）：记录见 `COMPARISON.md` 与对比测试报告。
+
+### 使用后 3 分钟自查（推荐每次都做）
+
+1. **抽查 2–3 条 claim 的 `source_url`**：能打开，且页面里确有该句（不是搜索页或聚合页）。
+2. **越界检查**：报告不应出现估值、市场规模推算、投资预测、FTO/侵权结论、临床有效性结论。
+3. **可比性检查**：C1/C2 是否写明条件差异（材料 / 模型 / 剂量 / 人群 / 测试标准）。
+4. **专利盲区**：报告写「未检出」时，自己到 CNIPA 或 Espacenet 手检一次主关键词，或注册免费 EPO OPS key 用 `patent_terms`。
+5. **数值回对**：论文的关键指标与报告引用的数值逐项核对，防止错位或放大。
+
+## 进阶：对外证明用评测基础设施（可选）
+
+以下仅在需要对外声称指标（论文、基金申报、评估报告）时使用；自用初筛不需要：
+
 - `scripts/eval_retrieval.py`：检索 Recall 评测；pilot 宏 Recall 0.867（n=3，作者定义种子，**非专家金标准**）。
 - `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/论文资助/资金计划/投资）计算 Precision/Recall/F1（检索侧按去重实体计），并单独报告 `must_find=true` 子集 Recall，直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
-- `scripts/build_gold.py`：从 Crossref / DataCite / openFDA(510(k)) / NMPA UDI / OpenAlex 免密钥确定性生成**独立于技能检索通道的结构化金标准**；专利通道走 EPO OPS（需免费 key，设 `EPO_OPS_KEY`/`EPO_OPS_SECRET` 后启用，未设则跳过）。解决「金标准来自技能自身输出」的循环（见 `benchmark/annotation-plan.md` 互补路径）。
 - `scripts/agreement.py`：双标注一致性（实体级 F1＝人类上限）+ 分歧清单，供第三位专家裁定。
 - `scripts/content_review.py`：报告内容质量六维双盲评分汇总（0–4 分/维、<18 不合格、任一维 0 分不合格；输出评审间分歧、完全一致率/±1 一致率与二次加权 κ）；记录格式见 `benchmark/content-review-sheet.md`。
 - 内容质量评审量表：`references/evaluation.md`（六维 0–4 分，专家双盲评分）。
 - 候选论文种子池：`benchmark/candidate-pool.json`（9 篇、跨 5 领域，降低 30–50 篇专家基准的选篇成本）。
+- 专家金标准标注计划与模板：`benchmark/annotation-plan.md`、`benchmark/annotation-guide.md`、`benchmark/gold-blank.json`。
 
 > 说明：本技能定位为研究者**自用初筛**——验证基线是结构化金标准（`build_gold.py`）+ 边界/盲测 + 报告内限制声明，不需要专家双标注基准。30–50 篇专家标注基准仅在对外声称指标（论文、申报、评估报告）时才需按 `benchmark/annotation-plan.md` 建立；当前 Recall pilot 为 n=3、作者定义种子；`eval_benchmark.py` 为骨架，正式基准需带消歧的实体对齐与独立专家标注。结构化金标准可替代「金标准来自技能输出」的循环，但不替代专家对相关性的判断。
 
