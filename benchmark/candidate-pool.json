@@ -1,0 +1,81 @@
+{
+  "description": "30–50 篇专家金标准基准的候选论文种子池（9 篇，跨 5 领域）。仅用于降低专家选篇成本；coverage_hint 是基准设计的覆盖类型提示，须由标注者确认，不代表产品/市场事实。doi 均在本项目实测中出现（verified_by 说明来源）。",
+  "target_size": "30-50",
+  "coverage_types": [
+    "已有产品",
+    "仅替代品",
+    "仅在研",
+    "无直接产品",
+    "产品停产或状态冲突",
+    "同名异义",
+    "跨语言",
+    "企业更名",
+    "条件不可比",
+    "仅摘要"
+  ],
+  "papers": [
+    {
+      "id": "pba",
+      "doi": "10.1016/j.electacta.2016.12.121",
+      "domain": "材料/化学（钠离子电池正极）",
+      "coverage_hint": "已有产品",
+      "verified_by": "build_gold.py（Crossref 资助 7 条 / OpenAlex 标题）"
+    },
+    {
+      "id": "gan",
+      "doi": "10.3390/electronics12214435",
+      "domain": "半导体/电子硬件（GaN HEMT）",
+      "coverage_hint": "已有产品",
+      "verified_by": "build_gold.py（OpenAlex 标题；Crossref 资助 0 条）"
+    },
+    {
+      "id": "smcc",
+      "doi": "10.1016/j.ijpx.2026.100591",
+      "domain": "生物医药/医疗器械（创面水凝胶敷料）",
+      "coverage_hint": "仅在研",
+      "verified_by": "build_gold.py（Crossref 资助 4 条；openFDA + NMPA UDI 产品）"
+    },
+    {
+      "id": "xie",
+      "doi": "10.3390/polym14091816",
+      "domain": "材料/化学（海藻酸钠水凝胶）",
+      "coverage_hint": "仅替代品",
+      "verified_by": "build_gold.py（Crossref 资助 36 条 / OpenAlex 标题）"
+    },
+    {
+      "id": "kinome",
+      "doi": "10.1101/512459",
+      "domain": "小分子药物 / AI（激酶活性预测）",
+      "coverage_hint": "无直接产品",
+      "verified_by": "build_gold.py（OpenAlex 标题；Crossref 资助 0 条）"
+    },
+    {
+      "id": "mlebench",
+      "doi": "10.48550/arXiv.2410.07095",
+      "domain": "软件/AI（Agent 基准）",
+      "coverage_hint": "无直接产品",
+      "verified_by": "build_gold.py（DataCite 兜底 / OpenAlex 标题）"
+    },
+    {
+      "id": "microneedle",
+      "doi": "10.1016/j.jcis.2022.03.046",
+      "domain": "生物医药/医疗器械（微针贴片）",
+      "coverage_hint": "仅在研",
+      "verified_by": "build_gold.py（OpenAlex 标题；openFDA 产品 1 条）"
+    },
+    {
+      "id": "pptc",
+      "doi": "10.1021/acsami.5c08728",
+      "domain": "材料/化学（双层水凝胶）",
+      "coverage_hint": "仅替代品",
+      "verified_by": "SMCC 盲测台账检索（claim-202）"
+    },
+    {
+      "id": "dopamine-hydrogel",
+      "doi": "10.1021/acsabm.6c01464",
+      "domain": "材料/化学（多巴胺接枝水凝胶）",
+      "coverage_hint": "仅替代品",
+      "verified_by": "SMCC 盲测台账检索（claim-203）"
+    }
+  ]
+}

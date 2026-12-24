@@ -40,8 +40,8 @@
 ├── SKILL.md                   # 主指令（A→H 阶段、检索预算、硬性规则）
 ├── references/                # 证据规则、数据源、领域适配器、评测与评审量表、资金源
 ├── assets/                    # 报告模板、证据台账 schema
-├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py + eval_benchmark.py + agreement.py + build_gold.py
-└── benchmark/                 # pilot 种子/检索结果 + 金标准 schema + 标注指南/执行计划 + 示例
+├── scripts/                   # validate_ledger.py + 回归测试 + eval_retrieval.py + eval_benchmark.py + agreement.py + build_gold.py + udi_index.py + content_review.py
+└── benchmark/                 # pilot 种子/检索结果 + 金标准 schema + 标注指南/执行计划 + 内容质量评分表 + 候选论文池 + 示例
 ```
 
 ## 安装
@@ -55,7 +55,9 @@
 - `scripts/eval_benchmark.py`：按实体类型（专利/产品/竞品/论文资助/资金计划/投资）计算 Precision/Recall/F1（检索侧按去重实体计），直接读技能产出的 `evidence.jsonl`；金标准 schema 与标注纪律见 `benchmark/gold-labels.schema.json`、`benchmark/annotation-guide.md`，字段示例见 `benchmark/gold-example.json`（作者示例，非专家金标准）。
 - `scripts/build_gold.py`：从 Crossref / openFDA(510(k)) / OpenAlex 免密钥确定性生成**独立于技能检索通道的结构化金标准**；解决「金标准来自技能自身输出」的循环（见 `benchmark/annotation-plan.md` 互补路径）。
 - `scripts/agreement.py`：双标注一致性（实体级 F1＝人类上限）+ 分歧清单，供第三位专家裁定。
+- `scripts/content_review.py`：报告内容质量六维双盲评分汇总（0–4 分/维、<18 不合格、任一维 0 分不合格；输出评审间分歧与一致率）；记录格式见 `benchmark/content-review-sheet.md`。
 - 内容质量评审量表：`references/evaluation.md`（六维 0–4 分，专家双盲评分）。
+- 候选论文种子池：`benchmark/candidate-pool.json`（9 篇、跨 5 领域，降低 30–50 篇专家基准的选篇成本）。
 
 > 说明：30–50 篇专家标注基准尚未建立，当前 Recall pilot 为 n=3、作者定义种子；`eval_benchmark.py` 为骨架，正式基准需带消歧的实体对齐与独立专家标注。结构化金标准可替代「金标准来自技能输出」的循环，但不替代专家对相关性的判断。
 
